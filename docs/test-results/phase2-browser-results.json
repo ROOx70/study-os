@@ -1,0 +1,309 @@
+{
+  "startedAt": "2026-12-24T06:44:14.007Z",
+  "finishedAt": "2026-12-24T06:45:05.359Z",
+  "baseUrl": "http://127.0.0.1:4173",
+  "summary": {
+    "passed": 51,
+    "failed": 0,
+    "consoleErrors": 0,
+    "consoleWarnings": 0
+  },
+  "checks": [
+    {
+      "name": "登录页标题与表单已渲染",
+      "pass": true,
+      "detail": "{\"title\":\"登录 — STUDY OS\",\"hasForm\":true,\"brandCount\":2,\"fields\":3,\"overflow\":false}"
+    },
+    {
+      "name": "登录页显示品牌标识",
+      "pass": true,
+      "detail": "brandMarks=2"
+    },
+    {
+      "name": "登录页桌面端无横向溢出",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "登录空提交显示两个字段错误",
+      "pass": true,
+      "detail": "[\"请输入用户名或邮箱。\",\"请输入密码。\"]"
+    },
+    {
+      "name": "登录不会伪装成功或发请求",
+      "pass": true,
+      "detail": "账户服务将在第三阶段接入。本次没有登录或创建账户，输入内容也不会离开这个页面。"
+    },
+    {
+      "name": "注册页标题、字段与布局",
+      "pass": true,
+      "detail": "{\"title\":\"创建账户 — STUDY OS\",\"fields\":4,\"overflow\":false}"
+    },
+    {
+      "name": "注册表单校验邮箱、密码强度与一致性",
+      "pass": true,
+      "detail": "[\"请输入有效的邮箱地址。\",\"密码至少 10 位，并同时包含字母和数字。\",\"两次输入的密码不一致。\"]"
+    },
+    {
+      "name": "注册不会伪装创建账户",
+      "pass": true,
+      "detail": "账户服务将在第三阶段接入。本次没有创建账户，输入内容也不会离开这个页面。"
+    },
+    {
+      "name": "找回密码在无 SMTP 时不伪装发信",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "学习首页在桌面端渲染完整导航",
+      "pass": true,
+      "detail": "{\"title\":\"学习首页 — STUDY OS\",\"navItems\":12,\"sidebarVisible\":true,\"mobileNavVisible\":false,\"overflow\":false,\"emptyCopy\":true,\"honestCopy\":true,\"countdownUnset\":true}"
+    },
+    {
+      "name": "学习首页空状态诚实且无横向溢出",
+      "pass": true,
+      "detail": "{\"title\":\"学习首页 — STUDY OS\",\"navItems\":12,\"sidebarVisible\":true,\"mobileNavVisible\":false,\"overflow\":false,\"emptyCopy\":true,\"honestCopy\":true,\"countdownUnset\":true}"
+    },
+    {
+      "name": "浅色首页主要入口链接文字对比度达到 AA",
+      "pass": true,
+      "detail": "{\"found\":true,\"color\":\"rgb(247, 242, 231)\",\"background\":\"rgb(21, 63, 53)\",\"ratio\":10.48}"
+    },
+    {
+      "name": "通知入口打开真实空状态",
+      "pass": true,
+      "detail": "通知\n0 条\n\n暂时没有通知\n\n考试评分完成、数据备份就绪或计划到期时，真实的通知会出现在这里。"
+    },
+    {
+      "name": "Esc 可关闭通知面板",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "用户菜单展示预览状态与真实入口",
+      "pass": true,
+      "detail": "预\n\n预览学习者\n\n界面预览 · 未登录真实账户\n\n个人资料\n系统设置\n离开界面预览\n当前没有登录，也没有保存云端数据"
+    },
+    {
+      "name": "Ctrl K 搜索弹层可按功能筛选",
+      "pass": true,
+      "detail": "在线题库\n管理并导入自己的题库"
+    },
+    {
+      "name": "搜索弹层跳转至题库阶段说明页",
+      "pass": true,
+      "detail": "学习首页 — STUDY OS"
+    },
+    {
+      "name": "侧栏可折叠并记住状态",
+      "pass": true,
+      "detail": "{\"width\":80,\"stored\":\"collapsed\"}"
+    },
+    {
+      "name": "刷新后保持侧栏折叠状态",
+      "pass": true,
+      "detail": "width=80"
+    },
+    {
+      "name": "个人资料页展示未保存状态且无溢出",
+      "pass": true,
+      "detail": "{\"title\":\"个人资料 — STUDY OS\",\"saveDisabled\":true,\"overflow\":false}"
+    },
+    {
+      "name": "编辑资料后进入未保存状态",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "个人资料真实保存到本机预览存储",
+      "pass": true,
+      "detail": "{\"nickname\":\"知夏\",\"bio\":\"把每一天的一小步，走成自己的路。\",\"goal\":\"每天完成一节数学练习，周末复盘错题。\",\"examName\":\"2027 年职教高考\",\"examDate\":\"2027-03-15\",\"timezone\":\"Asia/Shanghai\",\"avatarDataUrl\":null}"
+    },
+    {
+      "name": "保存后给出本机保存提示",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "头像可在浏览器中裁剪并保存为本机预览",
+      "pass": true,
+      "detail": "data:image/webp;base64,UklGRiIMA"
+    },
+    {
+      "name": "头像选择器拒绝非图片文件并说明原因",
+      "pass": true,
+      "detail": "更换头像\n\n选择 JPG、PNG 或 WebP 图片并裁剪。本阶段只在浏览器中预览，不会上传到服务器。\n\n选择一张头像图片\n支持 JPG、PNG、WebP，文件不超过 5 MB。选"
+    },
+    {
+      "name": "资料修改同步到首页与真实倒计时",
+      "pass": true,
+      "detail": "{\"hasName\":true,\"hasExam\":true,\"countdown\":\"2027 年职教高考\",\"dayLabel\":\"81\"}"
+    },
+    {
+      "name": "外观设置默认是浅色标准舒适",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "切换深色主题立即生效",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后深色主题仍保持",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "深色首页主要入口链接文字对比度达到 AA",
+      "pass": true,
+      "detail": "{\"found\":true,\"color\":\"rgb(16, 35, 28)\",\"background\":\"rgb(148, 190, 169)\",\"ratio\":7.97}"
+    },
+    {
+      "name": "字号与密度偏好立即生效且不溢出",
+      "pass": true,
+      "detail": "{\"font\":\"xl\",\"density\":\"compact\",\"overflow\":false}"
+    },
+    {
+      "name": "刷新后字号与密度保持",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "跟随系统会响应设备外观切换",
+      "pass": true,
+      "detail": "dark=dark, light=light"
+    },
+    {
+      "name": "恢复默认外观恢复浅色标准舒适",
+      "pass": true,
+      "detail": "{\"theme\":\"light\",\"font\":\"md\",\"density\":\"comfortable\"}"
+    },
+    {
+      "name": "学习偏好保存到本机预览",
+      "pass": true,
+      "detail": "{\"defaultSubject\":\"math\",\"dailyGoalMinutes\":60}"
+    },
+    {
+      "name": "学习偏好在刷新后保持",
+      "pass": true,
+      "detail": "{\"subject\":\"math\",\"goal\":\"60\"}"
+    },
+    {
+      "name": "反馈设置未接入时显示阶段说明而非假控件",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未接入设置没有伪开关或伪保存按钮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端登录页双栏改为单栏且不溢出",
+      "pass": true,
+      "detail": "{\"overflow\":false,\"posterVisible\":false,\"title\":\"登录 — STUDY OS\"}"
+    },
+    {
+      "name": "移动端使用底部导航而非压缩侧栏",
+      "pass": true,
+      "detail": "{\"asideHidden\":true,\"bottomVisible\":true,\"bottomItems\":5,\"overflow\":false}"
+    },
+    {
+      "name": "移动端首页无横向溢出并保留空状态",
+      "pass": true,
+      "detail": "overflow=false"
+    },
+    {
+      "name": "移动端更多面板包含全部导航入口",
+      "pass": true,
+      "detail": "全部功能\n\n当前为界面预览。未接入的模块会明确说明接入阶段。\n\n知夏\n个人资料 · 仅本机预览\n查看\n\n今天\n\n学习首页\n\n学习\n\n我的科目\n在线题库\n在线刷题\n模拟考试\n错题本\n学习计划\n学习统计\n"
+    },
+    {
+      "name": "移动端更多面板可关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端个人资料页无横向溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":390,\"docWidth\":390,\"bodyWidth\":390,\"overflow\":false}"
+    },
+    {
+      "name": "移动端外观设置页无横向溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":390,\"docWidth\":390,\"bodyWidth\":390,\"overflow\":false}"
+    },
+    {
+      "name": "移动端特大字号与紧凑密度仍无溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":390,\"docWidth\":390,\"bodyWidth\":390,\"overflow\":false}"
+    },
+    {
+      "name": "移动端阶段说明页无横向溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":390,\"docWidth\":390,\"bodyWidth\":390,\"overflow\":false}"
+    },
+    {
+      "name": "360px 窄屏首页仍无横向溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":360,\"docWidth\":360,\"bodyWidth\":360,\"overflow\":false}"
+    },
+    {
+      "name": "768px 平板视口无横向溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":768,\"docWidth\":768,\"bodyWidth\":768,\"overflow\":false}"
+    },
+    {
+      "name": "1280px 桌面视口无横向溢出",
+      "pass": true,
+      "detail": "{\"innerWidth\":1280,\"docWidth\":1280,\"bodyWidth\":1280,\"overflow\":false}"
+    },
+    {
+      "name": "浏览器运行期间无控制台错误或未捕获异常",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "metrics": {
+    "homeDesktop": {
+      "title": "学习首页 — STUDY OS",
+      "navItems": 12,
+      "sidebarVisible": true,
+      "mobileNavVisible": false,
+      "overflow": false,
+      "emptyCopy": true,
+      "honestCopy": true,
+      "countdownUnset": true
+    },
+    "homeMobile": {
+      "asideHidden": true,
+      "bottomVisible": true,
+      "bottomItems": 5,
+      "overflow": false
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/phase2/01-login-desktop.png",
+    "docs/screenshots/phase2/02-register-desktop.png",
+    "docs/screenshots/phase2/03-home-empty-desktop.png",
+    "test-artifacts/phase2/placeholder-questions.png",
+    "test-artifacts/phase2/avatar-crop-dialog.png",
+    "docs/screenshots/phase2/04-profile-desktop.png",
+    "test-artifacts/phase2/home-with-profile-preview.png",
+    "docs/screenshots/phase2/05-appearance-light-desktop.png",
+    "docs/screenshots/phase2/06-appearance-dark-desktop.png",
+    "docs/screenshots/phase2/07-home-dark-desktop.png",
+    "test-artifacts/phase2/learning-settings-desktop.png",
+    "docs/screenshots/phase2/08-login-mobile.png",
+    "docs/screenshots/phase2/09-home-mobile.png",
+    "docs/screenshots/phase2/10-more-mobile.png",
+    "docs/screenshots/phase2/11-profile-mobile.png",
+    "test-artifacts/phase2/profile-mobile-full.png",
+    "docs/screenshots/phase2/12-appearance-mobile.png",
+    "test-artifacts/phase2/mobile-appearance-xl-compact.png"
+  ],
+  "fatalError": null
+}

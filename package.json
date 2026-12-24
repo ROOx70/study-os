@@ -1,0 +1,17 @@
+{
+  "name": "study-os",
+  "version": "0.2.0",
+  "private": true,
+  "description": "STUDY OS — 个人学习与升学备考空间",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @study-os/web dev",
+    "build": "pnpm --filter @study-os/web build",
+    "preview": "pnpm --filter @study-os/web preview --host 127.0.0.1 --port 4173",
+    "typecheck": "pnpm --filter @study-os/web typecheck",
+    "test:ui": "node tests/ui/phase2-check.mjs"
+  }
+}
