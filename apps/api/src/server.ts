@@ -2,6 +2,7 @@ import { app } from "./app";
 import { config } from "./config";
 import { prisma } from "./db";
 import { logger } from "./lib/logger";
+import { sweepExpiredExamSessions } from "./modules/exams/service";
 
 const server = app.listen(config.PORT, "127.0.0.1", () => {
   logger.info("api_listening", {
@@ -12,11 +13,15 @@ const server = app.listen(config.PORT, "127.0.0.1", () => {
   });
 });
 
+const examSweep = setInterval(() => { void sweepExpiredExamSessions(); }, 15_000);
+examSweep.unref();
+
 let shuttingDown = false;
 
 async function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
+  clearInterval(examSweep);
   logger.info("api_shutdown", { signal });
 
   const forceTimer = setTimeout(() => process.exit(1), 10_000);

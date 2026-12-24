@@ -25,6 +25,7 @@ import {
   type UserWithAccount,
 } from "../../lib/serializers";
 import { parseDateOnly } from "../../lib/time";
+import { DEFAULT_SUBJECTS } from "../learning/content";
 import type {
   changePasswordSchema,
   loginSchema,
@@ -168,6 +169,7 @@ export async function registerAccount(input: RegisterInput, meta: RequestMeta) {
         passwordHash,
         profile: { create: {} },
         preferences: { create: {} },
+        subjects: { create: DEFAULT_SUBJECTS.map((subject) => ({ ...subject })) },
       },
       include: accountInclude,
     });

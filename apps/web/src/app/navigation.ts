@@ -182,11 +182,9 @@ export const settingsSections: Record<string, SettingsMeta> = {
   feedback: {
     label: "学习反馈",
     caption: "音效、动画与触觉回馈",
-    phase: 4,
-    phaseLabel: "第四阶段接入",
     title: "学习反馈",
     kicker: "LEARNING FEEDBACK",
-    description: "答题反馈会成为独立、可配置的系统：声音、粒子动画与真实设备震动，都能由你决定开启多少。",
+    description: "决定答对、答错与连击时的声音、视觉庆祝和触感回馈。所有偏好都会保存到你的账户，并尊重系统的“减少动态效果”设置。",
     bullets: ["正确、错误与连对奖励音效", "烟花、Emoji 与可调动画强度", "设备能力检测与考试模式自动静默"],
   },
   ai: {

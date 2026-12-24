@@ -1,6 +1,6 @@
 # STUDY OS 产品与技术架构
 
-状态：阶段 03 已完成待验收。本文件是阶段 01 方案与已确认决策的仓库内记录，后续每阶段按此实现并更新。
+状态：阶段 04 已完成待验收。本文件是阶段 01 方案与已确认决策的仓库内记录，后续每阶段按此实现并更新。
 
 ## 1. 产品边界
 
@@ -62,11 +62,11 @@ study-os/
 | `/app/settings/learning` | 学习偏好 | 已实现；保存到账户 |
 | `/app/settings/account` | 账户与安全 | 已实现；会话、改密、退出所有设备、邮箱验证状态 |
 | `/app/settings/:section` | 其余设置 | 阶段说明页，无伪开关 |
-| `/app/subjects` | 我的科目 | 阶段 04 |
-| `/app/questions` | 在线题库 | 阶段 04 |
-| `/app/practice` | 在线刷题 | 阶段 04 |
-| `/app/exams` | 模拟考试 | 阶段 04 |
-| `/app/wrong-book` | 错题本 | 阶段 04 |
+| `/app/subjects` | 我的科目 | 已实现：科目/多级章节/知识点管理 |
+| `/app/questions` | 在线题库 | 已实现：五种题型、筛选、批量操作、导入导出 |
+| `/app/practice` | 在线刷题 | 已实现：六种模式、服务端判分、简答自评、历史 |
+| `/app/exams` | 模拟考试 | 已实现：手动/自动组卷、计时、保存、自动/人工评分、报告 |
+| `/app/wrong-book` | 错题本 | 已实现：自动收集、笔记、历史、间隔复习与已掌握 |
 | `/app/plan` | 学习计划 | 阶段 05 |
 | `/app/stats` | 学习统计 | 阶段 05 |
 | `/app/ai` | AI 工作空间 | 阶段 06 |
@@ -74,7 +74,7 @@ study-os/
 
 ## 5. 数据模型规划
 
-阶段 03 已落地账户域七张表（users / user_profiles / user_preferences / user_sessions / auth_tokens / uploaded_files / security_rate_limits）。以下为完整目标数据域（`*` 为必要补充），其余随阶段 04 起迁移落地：
+阶段 03 已落地账户域七张表；阶段 04 已落地科目、章节、知识点、标签、题目/选项/关联、练习会话/明细/记录、错题、反馈设置/自定义音效、考试试卷/题目/会话/快照/答案等学习域表。以下为完整目标数据域（`*` 为必要补充），其余随阶段 05 起迁移落地：
 
 - 账户与偏好：`users`、`user_profiles`、`user_preferences`、`feedback_settings*`、`user_feedback_sounds*`、`user_sessions`、`auth_tokens*`、`uploaded_files`
 - 学习内容：`subjects`、`chapters`、`knowledge_points`、`questions`、`question_options`、`tags*`、`question_tags`、`question_knowledge_points*`、`personal_notes`
@@ -148,8 +148,8 @@ study-os/
 |---|---|---|
 | 01 | 环境检查与实施方案 | 已完成，用户确认原则 |
 | 02 | 品牌、前端基础、登录注册界面、外壳、首页、资料、设置；浏览器验收 | 已完成，用户确认进入阶段 03 |
-| 03 | 独立仓库/数据库、真实账户、会话、资料与头像安全上传、CSRF、限流、邮箱流程与隔离 | **已完成待验收**；见 [阶段 03 验收报告](phase-3-report.md) |
-| 04 | 科目/知识点/题库/三格式导入/刷题/反馈/错题本/模拟考试 | 未开始 |
+| 03 | 独立仓库/数据库、真实账户、会话、资料与头像安全上传、CSRF、限流、邮箱流程与隔离 | 已完成，用户确认进入阶段 04 |
+| 04 | 科目/知识点/题库/三格式导入/刷题/反馈/错题本/模拟考试 | **已完成待验收**；见 [阶段 04 验收报告](phase-4-report.md) |
 | 05 | 学习计划、真实计时、统计、复习建议 | 未开始 |
 | 06 | 多模型 AI、流式、搜索引用、学习分析、财经分析 | 未开始 |
 | 07 | 独立隔离部署、HTTPS、自动启动、备份恢复 | 未开始；需用户另行确认操作 |

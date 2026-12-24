@@ -19,6 +19,18 @@ const SettingsSectionPage = lazy(() =>
   import("../pages/settings/SettingsSectionPage").then((module) => ({ default: module.SettingsSectionPage })),
 );
 const UpcomingPage = lazy(() => import("../pages/UpcomingPage").then((module) => ({ default: module.UpcomingPage })));
+const SubjectsPage = lazy(() => import("../pages/learning/content").then((module) => ({ default: module.SubjectsPage })));
+const SubjectDetailPage = lazy(() => import("../pages/learning/content").then((module) => ({ default: module.SubjectDetailPage })));
+const QuestionsPage = lazy(() => import("../pages/learning/content").then((module) => ({ default: module.QuestionsPage })));
+const QuestionEditorPage = lazy(() => import("../pages/learning/content").then((module) => ({ default: module.QuestionEditorPage })));
+const QuestionImportPage = lazy(() => import("../pages/learning/content").then((module) => ({ default: module.QuestionImportPage })));
+const PracticePage = lazy(() => import("../pages/learning/practice").then((module) => ({ default: module.PracticePage })));
+const PracticeSessionPage = lazy(() => import("../pages/learning/practice").then((module) => ({ default: module.PracticeSessionPage })));
+const WrongBookPage = lazy(() => import("../pages/learning/practice").then((module) => ({ default: module.WrongBookPage })));
+const ExamsPage = lazy(() => import("../pages/learning/exams").then((module) => ({ default: module.ExamsPage })));
+const ExamBuilderPage = lazy(() => import("../pages/learning/exams").then((module) => ({ default: module.ExamBuilderPage })));
+const ExamSessionPage = lazy(() => import("../pages/learning/exams").then((module) => ({ default: module.ExamSessionPage })));
+const ExamReportPage = lazy(() => import("../pages/learning/exams").then((module) => ({ default: module.ExamReportPage })));
 
 export const router = createBrowserRouter([
   {
@@ -54,6 +66,19 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: "profile", element: <ProfilePage /> },
+          { path: "subjects", element: <SubjectsPage /> },
+          { path: "subjects/:subjectId", element: <SubjectDetailPage /> },
+          { path: "questions", element: <QuestionsPage /> },
+          { path: "questions/new", element: <QuestionEditorPage /> },
+          { path: "questions/import", element: <QuestionImportPage /> },
+          { path: "questions/:questionId/edit", element: <QuestionEditorPage /> },
+          { path: "practice", element: <PracticePage /> },
+          { path: "practice/session/:sessionId", element: <PracticeSessionPage /> },
+          { path: "wrong-book", element: <WrongBookPage /> },
+          { path: "exams", element: <ExamsPage /> },
+          { path: "exams/new", element: <ExamBuilderPage /> },
+          { path: "exams/sessions/:sessionId", element: <ExamSessionPage /> },
+          { path: "exams/sessions/:sessionId/report", element: <ExamReportPage /> },
           {
             path: "settings",
             element: <SettingsLayout />,

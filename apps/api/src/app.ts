@@ -8,6 +8,12 @@ import { requestContext } from "./middleware/request-context";
 import { accountRouter } from "./modules/account/routes";
 import { authRouter } from "./modules/auth/routes";
 import { avatarRouter, filesRouter } from "./modules/files/routes";
+import { feedbackRouter } from "./modules/feedback/routes";
+import { examsRouter } from "./modules/exams/service";
+import { contentRouter } from "./modules/learning/content";
+import { questionsRouter } from "./modules/learning/questions";
+import { practiceRouter } from "./modules/learning/practice";
+import { wrongBookRouter } from "./modules/learning/wrong-book";
 
 export const app = express();
 
@@ -29,6 +35,7 @@ app.use("/api/v1", (_req, res, next) => {
 
 // CSRF verification runs before body parsing: rejected cross-site requests cannot consume parser work.
 app.use("/api/v1", csrfProtection);
+app.use("/api/v1/questions/import/commit", express.json({ limit: "4mb" }));
 app.use(express.json({ limit: "128kb" }));
 
 app.get("/healthz", async (_req, res, next) => {
@@ -45,6 +52,12 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/me/avatar", avatarRouter);
 app.use("/api/v1/me", accountRouter);
 app.use("/api/v1/files", filesRouter);
+app.use("/api/v1", contentRouter);
+app.use("/api/v1/me/feedback", feedbackRouter);
+app.use("/api/v1/questions", questionsRouter);
+app.use("/api/v1/practice", practiceRouter);
+app.use("/api/v1/wrong-book", wrongBookRouter);
+app.use("/api/v1/exams", examsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

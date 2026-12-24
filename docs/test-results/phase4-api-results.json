@@ -1,0 +1,246 @@
+{
+  "startedAt": "2026-12-24T07:38:40.217Z",
+  "finishedAt": "2026-12-24T07:38:41.377Z",
+  "summary": {
+    "passed": 47,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "注册成功并自动建立 4 个初始科目",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "初始科目为语文、数学、英语、计算机专业课程",
+      "pass": true,
+      "detail": "语文,数学,英语,计算机专业课程"
+    },
+    {
+      "name": "可创建自定义科目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可创建多级章节",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "拒绝把父章节移动到子章节下形成环",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可创建知识点并保存笔记与掌握状态",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "科目详情返回章节树与知识点",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "服务端拒绝非法科目资料",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "创建单选题并返回选项与答案",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "创建多选、判断、填空与简答题",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "拒绝正确答案不在选项中的题目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "题目列表按题型筛选并分页",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "JSON 导入预览区分有效、重复和错误行",
+      "pass": true,
+      "detail": "{\"total\":3,\"valid\":1,\"duplicates\":1,\"errors\":1}"
+    },
+    {
+      "name": "确认导入后创建题目、章节和知识点",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "导入自动建立的章节与知识点已关联科目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "XLSX、CSV、JSON 三种格式导出成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "XLSX 导入模板可下载",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "导出的 XLSX 与 CSV 可重新预览并识别为已有题目",
+      "pass": true,
+      "detail": "6/6"
+    },
+    {
+      "name": "创建自定义练习会话并快照题目顺序",
+      "pass": true,
+      "detail": "total=6"
+    },
+    {
+      "name": "单选正确答案由服务端判对并返回解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "多选题少选被判错并进入错题本",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "同一题不能重复提交",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "判断题正确判分",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "填空题对全角数字与标点做规范化后判对",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "简答题提交后进入待自评状态并显示参考答案",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "导入的题目可直接用于练习并被判对",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "简答题自评后计入正确数并完成练习",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "错题本自动收集错题并包含答案与解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "错题可保存个人笔记",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "错题详情返回历史练习记录",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "错题专项只包含当前错题",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "错题连续多次复习后按间隔进入已掌握",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "题目可批量移动科目与章节",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "反馈设置可保存、非法阈值被拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "自定义音效校验真实格式、可读取并删除",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可手动组卷并设置各题分值",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可按科目与题型自动组卷",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "开始考试返回题目快照且不泄露答案与解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "考试答案与标记自动保存，不返回判分结果",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未交卷前不能查看考试报告",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "交卷后客观题自动判分、简答题待人工评分",
+      "pass": true,
+      "detail": "objective=10 status=partially_graded"
+    },
+    {
+      "name": "简答题人工评分后总分与状态更新为已评分",
+      "pass": true,
+      "detail": "final=15 percent=75"
+    },
+    {
+      "name": "交卷后拒绝修改答案",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "超过截止时间后服务端自动交卷",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "另一账户不能读取或修改任何内容、练习与考试",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "被历史记录引用的题目删除时改为归档，不破坏历史",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "退出所有设备后新学习接口同样拒绝访问",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "fatalError": null
+}

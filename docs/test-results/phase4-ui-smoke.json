@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "routes": 6,
+  "screenshots": [
+    "exams.png",
+    "feedback-settings.png",
+    "practice-mobile.png",
+    "practice.png",
+    "questions.png",
+    "subjects.png",
+    "wrong-book.png"
+  ],
+  "errors": []
+}
