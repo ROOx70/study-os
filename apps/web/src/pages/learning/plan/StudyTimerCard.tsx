@@ -1,11 +1,14 @@
-import { CircleCheck, Clock3, Pause, Play, RefreshCw, Square } from "lucide-react";
+import { CircleCheck, Clock3, Pause, Play, RefreshCw, Square, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { useToast } from "../../../app/ToastProvider";
 import { Button } from "../../../components/ui/Button";
 import { Field, Input, Select } from "../../../components/ui/Form";
+import { Modal } from "../../../components/ui/Modal";
 import { ApiError } from "../../../lib/api";
 import { cn } from "../../../lib/cn";
 import {
+  cancelTimer,
+  deleteStudyRecord,
   getTimer,
   listStudyRecords,
   pauseTimer,
@@ -23,8 +26,9 @@ import {
 import { PlanAlert, formatLocalDateTime, formatLocalTime } from "./plan-shared";
 import { computeTimerElapsed, formatHms, timerOffsetMs } from "./timer-utils";
 
-type TimerAction = "start" | "pause" | "resume" | "stop";
+type TimerAction = "start" | "pause" | "resume" | "stop" | "cancel";
 type LoadMode = "initial" | "sync";
+type DeleteRecordTarget = { id: string; label: string; meta: string };
 
 const RAIL_BUTTON_BASE =
   "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-[0.8rem] font-semibold tracking-[0.01em] transition disabled:pointer-events-none disabled:opacity-45";
@@ -34,6 +38,7 @@ const RAIL_BUTTON_SECONDARY = cn(
   "border border-rail-line bg-rail-raised text-rail-ink hover:bg-rail-line",
 );
 const RAIL_BUTTON_STOP = cn(RAIL_BUTTON_BASE, "border border-rail-accent/45 text-rail-accent hover:bg-rail-accent/10");
+const RAIL_BUTTON_CANCEL = cn(RAIL_BUTTON_BASE, "text-rail-muted hover:bg-rail-raised hover:text-rail-ink");
 
 const RECORD_PREVIEW_LIMIT = 6;
 
@@ -62,6 +67,11 @@ export function StudyTimerCard({
   const [busy, setBusy] = useState<TimerAction | null>(null);
   const [actionError, setActionError] = useState("");
   const [outcome, setOutcome] = useState<StoppedTimerRecord | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<DeleteRecordTarget | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const [records, setRecords] = useState<StudyRecord[] | null>(null);
   const [recordsLoading, setRecordsLoading] = useState(true);
@@ -305,6 +315,52 @@ export function StudyTimerCard({
     }
   }
 
+  async function handleCancel() {
+    if (busy) return;
+    setBusy("cancel");
+    setCancelError("");
+    try {
+      await cancelTimer();
+      applyActive(null);
+      setOutcome(null);
+      setCancelOpen(false);
+      showToast("本次计时已放弃，没有保存学习记录。", "info");
+      onTimerStarted();
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+        await loadTimer("sync");
+      }
+      setCancelError(planErrorMessage(error, "暂时无法放弃本次计时，请稍后再试。"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function requestDeleteRecord(target: DeleteRecordTarget) {
+    setDeleteError("");
+    setDeleteTarget(target);
+  }
+
+  async function handleDeleteRecord() {
+    if (!deleteTarget || deleteBusy) return;
+    const target = deleteTarget;
+    setDeleteBusy(true);
+    setDeleteError("");
+    try {
+      await deleteStudyRecord(target.id);
+      setRecords((current) => (current ? current.filter((record) => record.id !== target.id) : current));
+      setOutcome((current) => (current?.id === target.id ? null : current));
+      setDeleteTarget(null);
+      showToast("学习记录已删除。", "success");
+      void loadRecords();
+    } catch (error) {
+      setDeleteError(planErrorMessage(error, "暂时无法删除这条学习记录，请稍后再试。"));
+      void loadRecords();
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   const previewRecords = records ? records.slice(0, RECORD_PREVIEW_LIMIT) : [];
 
   return (
@@ -395,11 +451,23 @@ export function StudyTimerCard({
                 <Square className="size-3" fill="currentColor" aria-hidden="true" />
                 {busy === "stop" ? "正在保存…" : "结束并保存"}
               </button>
+              <button
+                type="button"
+                className={RAIL_BUTTON_CANCEL}
+                onClick={() => {
+                  setCancelError("");
+                  setCancelOpen(true);
+                }}
+                disabled={busy !== null}
+              >
+                <X className="size-3.5" aria-hidden="true" />
+                放弃本次计时
+              </button>
             </div>
           ) : null}
 
           <p className="mt-7 border-t border-rail-line pt-4 text-[0.68rem] leading-6 text-rail-muted">
-            只有运行中的时间会计入学习记录；暂停期间计时不会增加。
+            只有运行中的时间会计入学习记录；暂停期间计时不会增加。保存后仍可在下方记录中删除或撤销保存。
           </p>
         </div>
 
@@ -432,7 +500,7 @@ export function StudyTimerCard({
               >
                 <CircleCheck className="size-4" />
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-[0.8rem] font-semibold text-ink">学习记录已保存</p>
                 <p className="mt-0.5 break-words text-[0.74rem] leading-6 text-ink-soft">
                   本次专注{" "}
@@ -440,6 +508,20 @@ export function StudyTimerCard({
                   {outcomeLabel ? ` · ${outcomeLabel}` : ""} · 结束于 {formatLocalTime(outcome.endedAt)}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  requestDeleteRecord({
+                    id: outcome.id,
+                    label: outcomeLabel || "自由学习",
+                    meta: `${formatLocalDateTime(outcome.endedAt ?? outcome.startedAt)} · ${formatHms(outcome.durationSeconds)}`,
+                  })
+                }
+                disabled={busy !== null || deleteBusy}
+                className="shrink-0 rounded-full border border-clay/30 px-2.5 py-1 text-[0.68rem] font-semibold text-clay transition hover:bg-clay-wash disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                撤销保存
+              </button>
             </div>
           ) : null}
 
@@ -626,31 +708,121 @@ export function StudyTimerCard({
             )}
             aria-label="最近已保存的学习记录"
           >
-            {previewRecords.map((record) => (
-              <li
-                key={record.id}
-                className="flex min-w-0 items-center justify-between gap-3 rounded-[12px] border border-line bg-surface-raised px-3.5 py-2.5"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[0.76rem] font-medium text-ink-soft">
-                    {record.task?.title ?? record.subject?.name ?? (record.note.trim() || "自由学习")}
-                  </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[0.64rem] text-muted">
-                    <Clock3 className="size-3 shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      {formatLocalDateTime(record.endedAt ?? record.startedAt)}
-                      {record.task && record.subject ? ` · ${record.subject.name}` : ""}
+            {previewRecords.map((record) => {
+              const recordLabel = record.task?.title ?? record.subject?.name ?? (record.note.trim() || "自由学习");
+              return (
+                <li
+                  key={record.id}
+                  className="flex min-w-0 items-center justify-between gap-2 rounded-[12px] border border-line bg-surface-raised px-3.5 py-2.5"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[0.76rem] font-medium text-ink-soft">
+                      {recordLabel}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[0.64rem] text-muted">
+                      <Clock3 className="size-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {formatLocalDateTime(record.endedAt ?? record.startedAt)}
+                        {record.task && record.subject ? ` · ${record.subject.name}` : ""}
+                      </span>
                     </span>
                   </span>
-                </span>
-                <span className="shrink-0 font-mono text-[0.78rem] font-semibold tabular-nums text-ink">
-                  {formatHms(record.durationSeconds)}
-                </span>
-              </li>
-            ))}
+                  <span className="flex shrink-0 items-center gap-0.5">
+                    <span className="mr-1 font-mono text-[0.78rem] font-semibold tabular-nums text-ink">
+                      {formatHms(record.durationSeconds)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`删除学习记录：${recordLabel}`}
+                      title="删除学习记录"
+                      onClick={() =>
+                        requestDeleteRecord({
+                          id: record.id,
+                          label: recordLabel,
+                          meta: `${formatLocalDateTime(record.endedAt ?? record.startedAt)} · ${formatHms(record.durationSeconds)}`,
+                        })
+                      }
+                      disabled={deleteBusy}
+                      className="inline-grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-clay-wash hover:text-clay disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
+
+      <Modal
+        open={cancelOpen}
+        onClose={() => {
+          if (busy !== "cancel") setCancelOpen(false);
+        }}
+        title="放弃本次计时？"
+        description="放弃后，本次专注不会被保存为学习记录。"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setCancelOpen(false)}
+              disabled={busy === "cancel"}
+            >
+              继续计时
+            </Button>
+            <Button variant="primary" size="md" onClick={() => void handleCancel()} disabled={busy !== null}>
+              <X className="size-3.5" aria-hidden="true" />
+              {busy === "cancel" ? "正在放弃…" : "确认放弃"}
+            </Button>
+          </>
+        }
+      >
+        <div className="px-5 py-5 sm:px-6">
+          <p className="text-[0.8rem] leading-7 text-ink-soft">
+            当前已累计{" "}
+            <span className="font-mono font-semibold text-ink">{formatHms(elapsedSeconds)}</span>
+            ，放弃后这次计时会立即丢弃且无法恢复。关联任务会保留在任务列表中。
+          </p>
+          {cancelError ? (
+            <PlanAlert className="mt-4">
+              <span>{cancelError}</span>
+            </PlanAlert>
+          ) : null}
+        </div>
+      </Modal>
+
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => {
+          if (!deleteBusy) setDeleteTarget(null);
+        }}
+        title="删除这条学习记录？"
+        description={deleteTarget ? `${deleteTarget.label} · ${deleteTarget.meta}` : undefined}
+        footer={
+          <>
+            <Button variant="secondary" size="md" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>
+              保留记录
+            </Button>
+            <Button variant="primary" size="md" onClick={() => void handleDeleteRecord()} disabled={deleteBusy}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              {deleteBusy ? "正在删除…" : "确认删除"}
+            </Button>
+          </>
+        }
+      >
+        <div className="px-5 py-5 sm:px-6">
+          <p className="text-[0.8rem] leading-7 text-ink-soft">
+            删除后无法恢复，学习总时长、每日趋势和科目统计会立即重新计算。关联任务和其他学习记录不会受到影响。
+          </p>
+          {deleteError ? (
+            <PlanAlert className="mt-4">
+              <span>{deleteError}</span>
+            </PlanAlert>
+          ) : null}
+        </div>
+      </Modal>
     </section>
   );
 }

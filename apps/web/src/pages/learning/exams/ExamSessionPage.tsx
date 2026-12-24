@@ -699,7 +699,7 @@ function ExamSessionRunner({ sessionId }: { sessionId: string }) {
                           />
                           <span
                             className={cn(
-                              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-[7px] border font-mono text-[0.7rem] font-semibold transition-colors",
+                              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-[7px] border font-mono text-[0.7rem] font-semibold leading-none transition-colors",
                               checked
                                 ? "border-accent bg-accent text-on-accent"
                                 : "border-line bg-paper text-ink-soft",

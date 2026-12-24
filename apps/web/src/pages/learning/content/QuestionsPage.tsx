@@ -883,7 +883,7 @@ function QuestionCard({
                   >
                     <span
                       className={cn(
-                        "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[0.64rem] font-bold",
+                        "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[0.64rem] font-bold leading-none",
                         isCorrect ? "bg-success text-on-primary" : "border border-line text-muted",
                       )}
                     >

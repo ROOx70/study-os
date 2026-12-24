@@ -669,7 +669,7 @@ export function QuestionEditorPage() {
                           <div className="flex items-center gap-2.5">
                             <span
                               className={cn(
-                                "grid size-8 shrink-0 place-items-center rounded-full border text-[0.72rem] font-bold",
+                                "grid size-8 shrink-0 place-items-center rounded-full border text-[0.72rem] font-bold leading-none",
                                 isCorrect
                                   ? "border-success/40 bg-success text-on-primary"
                                   : "border-line bg-paper text-ink-soft",

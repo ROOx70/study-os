@@ -226,10 +226,18 @@ export async function stopTimer(): Promise<StoppedTimerRecord> {
   return data.record;
 }
 
+export async function cancelTimer(): Promise<void> {
+  await apiRequest<void>("/timer/cancel", { method: "POST" });
+}
+
 export async function listStudyRecords(limit = 30): Promise<StudyRecord[]> {
   const safeLimit = Number.isFinite(limit) && limit >= 1 ? Math.floor(limit) : 30;
   const data = await apiRequest<{ records: StudyRecord[] }>(`/study-records?limit=${safeLimit}`);
   return data.records;
+}
+
+export async function deleteStudyRecord(recordId: string): Promise<void> {
+  await apiRequest<void>(`/study-records/${encodeURIComponent(recordId)}`, { method: "DELETE" });
 }
 
 /* -------------------------------------------------------------------------- */

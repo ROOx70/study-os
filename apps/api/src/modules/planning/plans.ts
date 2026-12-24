@@ -258,6 +258,19 @@ timerRouter.post("/stop", async (req, res) => {
   });
   res.json({ record: timerView(record, now) });
 });
+timerRouter.post("/cancel", async (req, res) => {
+  const userId = req.auth!.userId;
+  const active = await activeRecord(userId);
+  if (!active) throw new AppError(404, "NO_ACTIVE_TIMER", "当前没有进行中的学习计时。");
+  await prisma.$transaction(async (tx) => {
+    const deleted = await tx.studyRecord.deleteMany({ where: { id: active.id, userId, endedAt: null } });
+    if (deleted.count === 0) throw new AppError(409, "TIMER_STATE_CHANGED", "计时状态已经变化，请刷新后重试。");
+    if (active.taskId) {
+      await tx.studyTaskEvent.create({ data: { userId, taskId: active.taskId, type: "timer_cancelled", detail: { recordId: active.id } } });
+    }
+  });
+  res.status(204).end();
+});
 
 export const recordsRouter = Router();
 recordsRouter.use(requireAuth);
@@ -266,4 +279,18 @@ recordsRouter.get("/", async (req, res) => {
   const where: Prisma.StudyRecordWhereInput = { userId: req.auth!.userId, endedAt: { not: null }, ...(query.from || query.to ? { endedAt: { not: null, ...(query.from ? { gte: toDate(query.from, "开始日期") } : {}), ...(query.to ? { lte: new Date(toDate(query.to, "结束日期").getTime() + 24 * 60 * 60 * 1000 - 1) } : {}) } } : {}) };
   const records = await prisma.studyRecord.findMany({ where, orderBy: { endedAt: "desc" }, take: query.limit, include: { subject: { select: { id: true, name: true, color: true } }, task: { select: { id: true, title: true } } } });
   res.json({ records: records.map((record) => ({ ...timerView(record), subject: record.subject, task: record.task })) });
+});
+recordsRouter.delete("/:recordId", async (req, res) => {
+  const userId = req.auth!.userId;
+  const record = await prisma.studyRecord.findFirst({ where: { id: req.params.recordId as string, userId } });
+  if (!record) throw new AppError(404, "RECORD_NOT_FOUND", "没有找到这条学习记录。");
+  if (!record.endedAt) throw new AppError(409, "TIMER_ACTIVE_RECORD", "正在计时的记录不能从历史记录中删除，请先放弃本次计时。");
+  await prisma.$transaction(async (tx) => {
+    const deleted = await tx.studyRecord.deleteMany({ where: { id: record.id, userId, endedAt: { not: null } } });
+    if (deleted.count === 0) throw new AppError(409, "TIMER_STATE_CHANGED", "学习记录已经变化，请刷新后重试。");
+    if (record.taskId) {
+      await tx.studyTaskEvent.create({ data: { userId, taskId: record.taskId, type: "record_deleted", detail: { recordId: record.id, durationSeconds: record.durationSeconds } } });
+    }
+  });
+  res.status(204).end();
 });

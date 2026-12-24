@@ -302,7 +302,7 @@ function ReviewCard({
                 >
                   <span
                     className={cn(
-                      "mt-0.5 grid size-5 shrink-0 place-items-center rounded-[6px] border font-mono text-[0.64rem] font-semibold",
+                      "mt-0.5 grid size-5 shrink-0 place-items-center rounded-[6px] border font-mono text-[0.64rem] font-semibold leading-none",
                       isCorrectOption
                         ? "border-success bg-success text-paper"
                         : isSelectedOption

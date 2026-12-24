@@ -226,7 +226,7 @@ export function ReviewOptions({ question, selectedKeys }: { question: PracticeQu
           >
             <span
               className={cn(
-                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full font-mono text-[0.64rem] font-semibold",
+                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full font-mono text-[0.64rem] font-semibold leading-none",
                 isCorrect
                   ? "bg-success text-on-primary"
                   : isWrongSelected
