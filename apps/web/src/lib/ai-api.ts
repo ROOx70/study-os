@@ -12,6 +12,16 @@ export type AiModelOption = {
   providerLabel: string;
   modelLabel: string;
   type: AiModelType;
+  source: "server" | "client";
+};
+
+export type AiClientProviderPayload = {
+  label: string;
+  type: AiModelType;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  modelLabel?: string;
 };
 
 export type AiCapabilities = {
@@ -83,12 +93,13 @@ export type AiStreamHandlers = {
   onError?: (payload: AiStreamError) => void;
 };
 
-export type AiCreateConversationInput = { title?: string; modelKey?: string };
+export type AiCreateConversationInput = { title?: string; modelKey?: string; clientProvider?: AiClientProviderPayload };
 
 export type AiSendMessageInput = {
   content: string;
   modelKey?: string;
   searchEnabled?: boolean;
+  clientProvider?: AiClientProviderPayload;
 };
 
 export type AiInsight = { title: string; detail: string; actionPath?: string };

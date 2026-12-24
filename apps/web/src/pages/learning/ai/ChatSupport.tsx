@@ -4,11 +4,13 @@ import {
   Info,
   LoaderCircle,
   RefreshCw,
+  Settings2,
   Sparkles,
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "../../../components/ui/Button";
+import { Link } from "react-router-dom";
+import { Button, buttonStyles } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
 
 /* -------------------------------------------------------------------------- */
@@ -109,13 +111,22 @@ export function CapabilityUnavailable({
           尚未配置 AI 模型
         </h2>
         <p className="mt-3 max-w-xl text-[0.82rem] leading-7 text-on-primary/90">
-          AI 对话目前处于关闭状态。没有可用的模型时，这里不会生成、模拟或伪造任何回答。
+          AI 对话目前没有可用模型。没有可用模型时，这里不会生成、模拟或伪造任何回答。
         </p>
         <p className="mt-2 max-w-xl text-[0.76rem] leading-7 text-on-primary/70">
-          请管理员在服务端配置 AI 模型提供方后重新检测。模型密钥只保存在服务端，无需在此页面填写，也不会在这里显示。
+          你可以在「模型 API 设置」里填写自己的模型服务商、接口地址、模型 ID 和 API Key。配置只保存在当前浏览器，不会写入账户数据库。
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          <Button variant="accent" size="md" onClick={onOpenAnalysis}>
+          <Link to="/app/settings/ai" className={buttonStyles({ variant: "accent", size: "md" })}>
+            <Settings2 className="size-4" aria-hidden="true" />
+            配置我的模型 API
+          </Link>
+          <Button
+            variant="secondary"
+            size="md"
+            className="border-on-primary/25 text-on-primary hover:bg-white/10"
+            onClick={onOpenAnalysis}
+          >
             <BookOpen className="size-4" aria-hidden="true" />
             查看学习分析
           </Button>

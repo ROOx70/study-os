@@ -33,6 +33,7 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().default(""),
   SMTP_FROM: z.string().default("STUDY OS <no-reply@study-os.local>"),
   AI_PROVIDERS_JSON: z.string().default(""),
+  AI_CLIENT_ALLOWED_HOSTS: z.string().default(""),
   SEARCH_API_KEY: z.string().default(""),
   SEARCH_API_URL: z.string().url().default("https://api.tavily.com"),
 });
@@ -81,6 +82,7 @@ export const config = {
   appOrigins,
   smtpConfigured,
   aiProvidersJson: env.AI_PROVIDERS_JSON,
+  aiClientAllowedHosts: env.AI_CLIENT_ALLOWED_HOSTS.split(",").map((host) => host.trim().toLowerCase()).filter(Boolean),
   searchApiKey: env.SEARCH_API_KEY,
   searchApiUrl: env.SEARCH_API_URL.replace(/\/+$/, ""),
   uploadRoot: path.resolve(projectRoot, env.UPLOAD_DIR),

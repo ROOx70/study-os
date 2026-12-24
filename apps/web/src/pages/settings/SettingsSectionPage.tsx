@@ -7,6 +7,7 @@ import { AppearanceSettingsPage } from "./AppearanceSettingsPage";
 import { LearningPreferencesPage } from "./LearningPreferencesPage";
 import { AccountSettingsPage } from "./AccountSettingsPage";
 import { FeedbackSettingsPage } from "./FeedbackSettingsPage";
+import { AiSettingsPage } from "./AiSettingsPage";
 
 export function SettingsSectionPage() {
   const { section = "appearance" } = useParams();
@@ -14,6 +15,7 @@ export function SettingsSectionPage() {
   if (section === "appearance") return <AppearanceSettingsPage />;
   if (section === "learning") return <LearningPreferencesPage />;
   if (section === "feedback") return <FeedbackSettingsPage />;
+  if (section === "ai") return <AiSettingsPage />;
   if (section === "account") return <AccountSettingsPage />;
 
   const meta = settingsSections[section];

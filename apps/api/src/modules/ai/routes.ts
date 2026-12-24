@@ -7,7 +7,7 @@ import { parseOrThrow } from "../../lib/validation";
 import { requireAuth } from "../../middleware/auth";
 import { computeOverview } from "../planning/stats";
 import { buildLearningAnalysis } from "./learning-analysis";
-import { getAiCapabilities, listModelOptions, resolveModel, streamModel, webSearch, type ChatMessage, type SearchResult } from "./providers";
+import { clientProviderSchema, getAiCapabilities, resolveRequestModel, streamModel, webSearch, type ChatMessage, type SearchResult } from "./providers";
 
 type Citation = SearchResult & { index: number };
 const citationList = (value: Prisma.JsonValue | null): Citation[] => {
@@ -38,9 +38,9 @@ function event(res: Response, name: string, data: unknown) {
   res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-const createConversationSchema = z.object({ title: z.string().trim().min(1).max(120).optional(), modelKey: z.string().max(200).optional() });
+const createConversationSchema = z.object({ title: z.string().trim().min(1).max(120).optional(), modelKey: z.string().max(200).optional(), clientProvider: clientProviderSchema.optional() });
 const renameSchema = z.object({ title: z.string().trim().min(1, "请输入标题。").max(120, "标题最多 120 个字符。") });
-const messageSchema = z.object({ content: z.string().trim().min(1, "请输入你的问题。").max(12000, "单次消息最多 12000 个字符。"), modelKey: z.string().max(200).optional(), searchEnabled: z.boolean().optional().default(false) });
+const messageSchema = z.object({ content: z.string().trim().min(1, "请输入你的问题。").max(12000, "单次消息最多 12000 个字符。"), modelKey: z.string().max(200).optional(), searchEnabled: z.boolean().optional().default(false), clientProvider: clientProviderSchema.optional() });
 
 export const aiRouter = Router();
 aiRouter.use(requireAuth);
@@ -60,12 +60,7 @@ aiRouter.get("/conversations", async (req, res) => {
 
 aiRouter.post("/conversations", async (req, res) => {
   const input = parseOrThrow(createConversationSchema, req.body);
-  const capabilities = getAiCapabilities();
-  if (!capabilities.available) throw new AppError(503, "AI_NOT_CONFIGURED", "尚未配置可用的 AI 模型。");
-  const firstModel = listModelOptions()[0];
-  if (!firstModel) throw new AppError(503, "AI_NOT_CONFIGURED", "尚未配置可用的 AI 模型。");
-  const modelKey = input.modelKey ?? firstModel.key;
-  if (!resolveModel(modelKey)) throw new AppError(400, "AI_MODEL_NOT_FOUND", "所选模型不可用。");
+  const { modelKey } = resolveRequestModel(input.modelKey, input.clientProvider);
   const conversation = await prisma.aiConversation.create({ data: { userId: req.auth!.userId, title: input.title ?? "新对话", modelKey } });
   res.status(201).json({ conversation: conversationView(conversation) });
 });
@@ -94,12 +89,7 @@ aiRouter.post("/conversations/:conversationId/messages", async (req, res) => {
   const userId = req.auth!.userId;
   const conversation = await ownedConversation(userId, req.params.conversationId as string);
   const capabilities = getAiCapabilities();
-  if (!capabilities.available) throw new AppError(503, "AI_NOT_CONFIGURED", "尚未配置可用的 AI 模型。");
-  const fallbackModel = capabilities.models[0];
-  if (!fallbackModel) throw new AppError(503, "AI_NOT_CONFIGURED", "尚未配置可用的 AI 模型。");
-  const modelKey = input.modelKey ?? conversation.modelKey ?? fallbackModel.key;
-  const resolved = resolveModel(modelKey);
-  if (!resolved) throw new AppError(400, "AI_MODEL_NOT_FOUND", "所选模型不可用。");
+  const { modelKey, resolved } = resolveRequestModel(input.modelKey ?? conversation.modelKey ?? undefined, input.clientProvider);
   if (input.searchEnabled && !capabilities.search.available) throw new AppError(400, "SEARCH_NOT_CONFIGURED", "尚未配置联网搜索服务。");
 
   const history = await prisma.aiMessage.findMany({ where: { conversationId: conversation.id }, orderBy: { createdAt: "asc" }, take: 40 });
@@ -134,7 +124,7 @@ aiRouter.post("/conversations/:conversationId/messages", async (req, res) => {
   const controller = new AbortController();
   const onClose = () => { if (!res.writableEnded) controller.abort(); };
   res.on("close", onClose);
-  const iterator = streamModel({ modelKey, messages, signal: controller.signal })[Symbol.asyncIterator]();
+  const iterator = streamModel({ modelKey, clientProvider: input.clientProvider, messages, signal: controller.signal })[Symbol.asyncIterator]();
   let first: IteratorResult<{ type: string }>;
   try {
     first = await iterator.next();

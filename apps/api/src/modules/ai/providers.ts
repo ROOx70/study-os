@@ -12,7 +12,95 @@ const providerSchema = z.object({
 });
 const providersSchema = z.array(providerSchema).max(20);
 export type AiProviderConfig = z.infer<typeof providerSchema>;
-export type AiModelOption = { key: string; label: string; providerId: string; providerLabel: string; model: string; modelLabel: string; type: AiProviderConfig["type"] };
+export type AiModelOption = { key: string; label: string; providerId: string; providerLabel: string; model: string; modelLabel: string; type: AiProviderConfig["type"]; source: "server" | "client" };
+export type ResolvedAiModel = { provider: AiProviderConfig; model: string; option: AiModelOption };
+
+export const clientProviderSchema = z.object({
+  label: z.string().trim().min(1, "请填写连接名称。").max(60, "连接名称最多 60 个字符。"),
+  type: z.enum(["openai-compatible", "anthropic"]),
+  baseUrl: z.string().trim().min(1, "请填写接口地址。").max(500, "接口地址过长。"),
+  apiKey: z.string().trim().min(1, "请填写 API Key。").max(500, "API Key 过长。").refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "API Key 格式无效。"),
+  model: z.string().trim().min(1, "请填写模型 ID。").max(100, "模型 ID 过长。").refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "模型 ID 格式无效。"),
+  modelLabel: z.string().trim().max(100, "模型显示名称最多 100 个字符。").optional(),
+});
+export type ClientAiProviderInput = z.infer<typeof clientProviderSchema>;
+
+// Browser-supplied credentials are proxied by the API. Restrict the destination
+// to trusted HTTPS provider hosts so an authenticated user cannot turn this
+// endpoint into a general-purpose SSRF primitive.
+const DEFAULT_CLIENT_AI_ALLOWED_HOSTS = [
+  "api.deepseek.com",
+  "api.openai.com",
+  "api.anthropic.com",
+  "dashscope.aliyuncs.com",
+  "api.siliconflow.cn",
+  "open.bigmodel.cn",
+  "api.moonshot.cn",
+  "openrouter.ai",
+  "api.groq.com",
+  "generativelanguage.googleapis.com",
+];
+const CLIENT_MODEL_PREFIX = "client:";
+
+export function clientModelKey(model: string) {
+  return `${CLIENT_MODEL_PREFIX}${model}`;
+}
+
+function normalizeClientProvider(input: ClientAiProviderInput): AiProviderConfig {
+  let parsed: URL;
+  try {
+    parsed = new URL(input.baseUrl);
+  } catch {
+    throw new AppError(400, "AI_CLIENT_URL_INVALID", "接口地址不是有效的 URL。");
+  }
+  if (parsed.username || parsed.password) throw new AppError(400, "AI_CLIENT_URL_INVALID", "接口地址不能包含用户名或密码。");
+  if (parsed.search || parsed.hash) throw new AppError(400, "AI_CLIENT_URL_INVALID", "接口地址不能包含查询参数或锚点。");
+  const hostname = parsed.hostname.toLowerCase();
+  const localTest = config.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "::1"].includes(hostname);
+  if (parsed.protocol !== "https:" && !(localTest && parsed.protocol === "http:")) {
+    throw new AppError(400, "AI_CLIENT_URL_NOT_ALLOWED", "客户端模型接口必须使用 HTTPS。");
+  }
+  const allowedHosts = new Set([...DEFAULT_CLIENT_AI_ALLOWED_HOSTS, ...config.aiClientAllowedHosts]);
+  if (!localTest && !allowedHosts.has(hostname)) {
+    throw new AppError(400, "AI_CLIENT_URL_NOT_ALLOWED", "当前服务允许的 AI 接口域名不包含这个地址，请使用预设中的服务商，或联系管理员将域名加入允许列表。");
+  }
+  if (!localTest && parsed.port && parsed.port !== "443") throw new AppError(400, "AI_CLIENT_URL_NOT_ALLOWED", "客户端模型接口只允许使用标准 HTTPS 端口。");
+  const path = parsed.pathname.replace(/\/+$/, "");
+  const modelLabel = input.modelLabel?.trim() || input.model;
+  return {
+    id: "client",
+    label: input.label,
+    type: input.type,
+    baseUrl: `${parsed.origin}${path}`,
+    apiKey: input.apiKey,
+    models: [{ id: input.model, label: modelLabel }],
+  };
+}
+
+function clientModelOption(provider: AiProviderConfig, model: string, key: string): AiModelOption {
+  const modelLabel = provider.models[0]?.label ?? model;
+  return { key, label: `${provider.label} · ${modelLabel}`, providerId: "client", providerLabel: provider.label, model, modelLabel, type: provider.type, source: "client" };
+}
+
+/**
+ * Resolve either a server-configured model (`provider:model`) or a browser
+ * model (`client:model`). Browser credentials are never cached by this module.
+ */
+export function resolveRequestModel(modelKey: string | undefined, clientProvider?: ClientAiProviderInput | null): { modelKey: string; resolved: ResolvedAiModel } {
+  const requestedKey = modelKey ?? (clientProvider ? clientModelKey(clientProvider.model) : undefined);
+  if (requestedKey?.startsWith(CLIENT_MODEL_PREFIX)) {
+    if (!clientProvider) throw new AppError(400, "AI_CLIENT_CONFIG_REQUIRED", "这个对话使用浏览器本地的模型配置，请在当前浏览器填写模型 API 后再试。");
+    const expectedKey = clientModelKey(clientProvider.model);
+    if (requestedKey !== expectedKey) throw new AppError(400, "AI_MODEL_NOT_FOUND", "所选模型与本地配置不一致，请重新选择模型。");
+    const provider = normalizeClientProvider(clientProvider);
+    return { modelKey: expectedKey, resolved: { provider, model: clientProvider.model, option: clientModelOption(provider, clientProvider.model, expectedKey) } };
+  }
+  const targetKey = requestedKey ?? listModelOptions()[0]?.key;
+  if (!targetKey) throw new AppError(503, "AI_NOT_CONFIGURED", "尚未配置可用的 AI 模型。");
+  const resolved = resolveModel(targetKey);
+  if (!resolved) throw new AppError(400, "AI_MODEL_NOT_FOUND", "所选模型不可用。");
+  return { modelKey: targetKey, resolved };
+}
 
 let cachedRaw: string | null = null;
 let cachedProviders: AiProviderConfig[] = [];
@@ -41,6 +129,7 @@ export function listModelOptions(): AiModelOption[] {
     model: model.id,
     modelLabel: model.label ?? model.id,
     type: provider.type,
+    source: "server",
   })));
 }
 
@@ -59,7 +148,7 @@ export function getAiCapabilities() {
   const searchAvailable = Boolean(config.searchApiKey.trim());
   return {
     available: models.length > 0,
-    models: models.map((model) => ({ key: model.key, label: model.label, providerLabel: model.providerLabel, modelLabel: model.modelLabel, type: model.type })),
+    models: models.map((model) => ({ key: model.key, label: model.label, providerLabel: model.providerLabel, modelLabel: model.modelLabel, type: model.type, source: model.source })),
     search: { available: searchAvailable, provider: searchAvailable ? "Tavily-compatible" : null },
   };
 }
@@ -95,9 +184,8 @@ async function* readSseData(response: Response): AsyncGenerator<string> {
   }
 }
 
-export async function* streamModel(options: { modelKey: string; messages: ChatMessage[]; signal: AbortSignal }): AsyncGenerator<ModelStreamEvent> {
-  const resolved = resolveModel(options.modelKey);
-  if (!resolved) throw new AppError(400, "AI_MODEL_NOT_FOUND", "所选模型不可用。");
+export async function* streamModel(options: { modelKey: string; clientProvider?: ClientAiProviderInput | null; messages: ChatMessage[]; signal: AbortSignal }): AsyncGenerator<ModelStreamEvent> {
+  const { resolved } = resolveRequestModel(options.modelKey, options.clientProvider);
   const { provider, model } = resolved;
   const timeout = AbortSignal.timeout(120_000);
   const signal = AbortSignal.any([options.signal, timeout]);
@@ -124,9 +212,12 @@ export async function* streamModel(options: { modelKey: string; messages: ChatMe
     response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
   } catch (error) {
     if (options.signal.aborted) throw error;
-    throw new AppError(502, "AI_UPSTREAM_UNAVAILABLE", "模型服务暂时无法连接，请稍后重试。");
+    throw new AppError(502, "AI_UPSTREAM_UNAVAILABLE", provider.id === "client" ? "无法连接你在客户端填写的模型服务，请检查接口地址和网络后重试。" : "模型服务暂时无法连接，请稍后重试。");
   }
-  if (!response.ok) throw new AppError(502, "AI_UPSTREAM_ERROR", `模型服务暂时不可用（HTTP ${response.status}），请稍后重试。`);
+  if (!response.ok) {
+    const hint = provider.id === "client" ? "请检查客户端填写的 API Key、模型 ID 与接口地址。" : "请稍后重试。";
+    throw new AppError(502, "AI_UPSTREAM_ERROR", `模型服务返回错误（HTTP ${response.status}）。${hint}`);
+  }
 
   let promptTokens = 0;
   let completionTokens = 0;

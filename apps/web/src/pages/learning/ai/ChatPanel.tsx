@@ -10,10 +10,17 @@ import {
   listAiConversations,
   streamAiMessage,
   type AiCapabilities,
+  type AiClientProviderPayload,
   type AiCitation,
   type AiConversation,
   type AiConversationSummary,
 } from "../../../lib/ai-api";
+import {
+  clientModelKey,
+  getClientProviderPayload,
+  isClientModelKey,
+  readClientAiConfig,
+} from "../../../lib/ai-client-config";
 import { ChatComposer } from "./ChatComposer";
 import { DeleteConversationDialog, RenameConversationDialog } from "./ChatDialogs";
 import { ChatHeader } from "./ChatHeader";
@@ -326,6 +333,13 @@ export function ChatPanel({
     abortRef.current?.abort();
   }
 
+  function localProviderFor(modelKey: string): AiClientProviderPayload | null {
+    if (!isClientModelKey(modelKey)) return null;
+    const config = readClientAiConfig();
+    if (!config || clientModelKey(config.model) !== modelKey) return null;
+    return getClientProviderPayload(config);
+  }
+
   async function handleSend() {
     const content = input.trim();
     if (
@@ -337,6 +351,14 @@ export function ChatPanel({
       listLoading ||
       !effectiveModelKey
     ) {
+      return;
+    }
+
+    const clientProvider = isClientModelKey(effectiveModelKey)
+      ? localProviderFor(effectiveModelKey)
+      : undefined;
+    if (isClientModelKey(effectiveModelKey) && !clientProvider) {
+      setSendError("浏览器中的模型 API 配置已变化，请到「模型 API 设置」重新保存后再试。");
       return;
     }
 
@@ -375,7 +397,10 @@ export function ChatPanel({
 
     try {
       if (!conversationId) {
-        const created = await createAiConversation({ modelKey: effectiveModelKey });
+        const created = await createAiConversation({
+          modelKey: effectiveModelKey,
+          ...(clientProvider ? { clientProvider } : {}),
+        });
         conversationId = created.id;
         setCurrentId(created.id);
         setCurrentConversation(created);
@@ -392,6 +417,7 @@ export function ChatPanel({
           content,
           modelKey: effectiveModelKey,
           searchEnabled: searchEnabled && searchAvailable,
+          ...(clientProvider ? { clientProvider } : {}),
         },
         {
           onMeta(meta) {

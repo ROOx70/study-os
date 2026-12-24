@@ -14,7 +14,7 @@ export function SettingsLayout() {
           把空间，调成适合你的样子<span className="text-accent">。</span>
         </h1>
         <p className="mt-3 max-w-2xl text-[0.82rem] leading-7 text-muted">
-          外观、学习偏好与学习反馈会即时生效并保存到你的账户。AI 与数据等更多设置会随着功能分阶段接入；尚未接通的页面会如实说明。
+          外观、学习偏好与学习反馈会即时生效并保存到你的账户。AI 模型 API 可在当前浏览器填写，密钥不会同步到其他设备；数据管理等尚未接入的设置会如实说明。
         </p>
       </header>
 
@@ -60,7 +60,7 @@ export function SettingsLayout() {
           <div className="mt-5 hidden rounded-[14px] border border-line px-3.5 py-3.5 lg:block">
             <p className="font-mono text-[0.53rem] uppercase tracking-[0.15em] text-accent">SYNC NOTE</p>
             <p className="mt-2 text-[0.7rem] leading-6 text-muted">
-              外观、学习偏好与学习反馈会随账户保存。换一台设备登录后，它们会跟随你。
+              外观、学习偏好与学习反馈会随账户保存。AI 模型 API 配置只保存在当前浏览器，换设备需重新填写。
             </p>
           </div>
         </aside>

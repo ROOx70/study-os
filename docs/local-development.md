@@ -124,6 +124,6 @@ pnpm test:api:email
 - 已实现：真实注册/登录/退出、会话管理、改密、退出所有设备、资料/偏好账户同步、头像安全上传与鉴权读取、邮箱验证与密码重置的可配置路径。
 - 已实现阶段 04：科目/章节/知识点、题库、导入导出、刷题、反馈、错题本与模拟考试。
 - 已实现阶段 05：学习计划与任务、服务端计时与学习记录、按用户时区统计、规则型复习建议。
-- 已实现阶段 06：OpenAI 兼容/Anthropic 多模型流式对话、可选 Tavily 兼容搜索引用、学习分析。配置见 `apps/api/.env.example` 的 `AI_PROVIDERS_JSON`、`SEARCH_API_KEY`、`SEARCH_API_URL`；默认均为空，AI 界面会显示不可用。模型/搜索密钥只存在服务端环境，不要提交 `.env`。
+- 已实现阶段 06：OpenAI 兼容/Anthropic 多模型流式对话、可选 Tavily 兼容搜索引用、学习分析。模型可在「系统设置 → AI 与联网」由浏览器本地配置（仅 localStorage，按请求传给 API 后内存转发、不入库），也可由服务端 `AI_PROVIDERS_JSON` 配置；默认均为空，两者都没有时 AI 界面会如实显示不可用。可选的 `AI_CLIENT_ALLOWED_HOSTS` 允许额外 HTTPS 模型接口主机名（默认已允许 DeepSeek、OpenAI、Anthropic、通义千问等预设服务商）；联网搜索仍由 `SEARCH_API_KEY`、`SEARCH_API_URL` 配置。所有 `.env` 密钥不要提交。
 - 阶段 07 已部署生产：独立 MySQL8、Node24 API systemd、Nginx TLS 3000、每日备份、IP 证书自动续期。旧站服务已按要求停止，旧 Nginx 配置未改。
 - 本机 `var/` 与 `.env` 不属于交付源码；正式部署时由部署文档重新创建生产凭据与路径。

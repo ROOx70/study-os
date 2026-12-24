@@ -189,13 +189,11 @@ export const settingsSections: Record<string, SettingsMeta> = {
   },
   ai: {
     label: "AI 与联网",
-    caption: "服务端模型与搜索配置",
-    phase: 6,
-    phaseLabel: "服务端环境配置",
+    caption: "浏览器本地模型 API 与搜索",
     title: "AI 与联网",
     kicker: "AI CONNECTIONS",
-    description: "AI 模型与联网搜索由服务端环境变量配置，API Key 不会发送到浏览器或保存到数据库。修改配置需更新服务端环境并重启 API；这里不提供密钥表单。",
-    bullets: ["支持 OpenAI 兼容协议与 Anthropic 协议", "可选 Tavily 兼容联网搜索", "未配置时 AI 工作空间如实显示不可用"],
+    description: "在浏览器里填写自己的模型服务商、接口地址、模型 ID 与 API Key。密钥只保存在当前浏览器，不写入数据库；联网搜索仍由服务端配置。",
+    bullets: ["支持 OpenAI 兼容协议与 Anthropic 协议", "密钥仅保存在当前浏览器，随请求在内存中转发", "服务端模型与浏览器本地模型可同时使用"],
   },
   data: {
     label: "数据管理",

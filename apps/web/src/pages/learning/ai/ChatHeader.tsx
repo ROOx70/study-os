@@ -67,6 +67,7 @@ export function ChatHeader({
               {models.map((model) => (
                 <option key={model.key} value={model.key}>
                   {model.label}
+                  {model.source === "client" ? " · 本地配置" : ""}
                 </option>
               ))}
             </Select>

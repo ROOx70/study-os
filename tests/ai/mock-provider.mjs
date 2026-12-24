@@ -25,7 +25,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/v1/chat/completions") {
       const body = await readJson(req);
       stats.chatRequests += 1;
-      lastChat = { model: body.model, stream: body.stream, messageCount: Array.isArray(body.messages) ? body.messages.length : 0, lastUser: [...(body.messages || [])].reverse().find((message) => message.role === "user")?.content ?? "", system: (body.messages || []).find((message) => message.role === "system")?.content ?? "" };
+      lastChat = { model: body.model, stream: body.stream, messageCount: Array.isArray(body.messages) ? body.messages.length : 0, lastUser: [...(body.messages || [])].reverse().find((message) => message.role === "user")?.content ?? "", system: (body.messages || []).find((message) => message.role === "system")?.content ?? "", authorization: req.headers.authorization ?? "" };
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", "Connection": "keep-alive" });
       res.on("close", () => { if (!res.writableEnded) stats.abortedRequests += 1; });
       const slow = body.model === "study-test-slow";
@@ -44,7 +44,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/v1/messages") {
       const body = await readJson(req);
       stats.anthropicRequests += 1;
-      lastAnthropic = { model: body.model, messageCount: Array.isArray(body.messages) ? body.messages.length : 0, hasSystem: Boolean(body.system) };
+      lastAnthropic = { model: body.model, messageCount: Array.isArray(body.messages) ? body.messages.length : 0, hasSystem: Boolean(body.system), apiKeyHeader: req.headers["x-api-key"] ?? "" };
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" });
       const send = async (payload) => { if (res.destroyed) return; res.write(`data: ${JSON.stringify(payload)}\n\n`); await sleep(40); };
       await send({ type: "message_start", message: { usage: { input_tokens: 19 } } });

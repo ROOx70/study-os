@@ -3,12 +3,21 @@ import {
   CircleAlert,
   LoaderCircle,
   MessageSquareText,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../../app/useDocumentTitle";
+import { buttonStyles } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
 import { aiErrorMessage, getAiCapabilities, type AiCapabilities } from "../../../lib/ai-api";
+import {
+  CLIENT_AI_CONFIG_EVENT,
+  readClientAiConfig,
+  withClientAiConfig,
+  type ClientAiConfig,
+} from "../../../lib/ai-client-config";
 import { ChatPanel } from "./ChatPanel";
 import { LearningAnalysisPanel } from "./LearningAnalysisPanel";
 
@@ -26,6 +35,7 @@ export function AIPage() {
 
   const [tab, setTab] = useState<TabKey>("chat");
   const [capabilities, setCapabilities] = useState<AiCapabilities | null>(null);
+  const [clientConfig, setClientConfig] = useState<ClientAiConfig | null>(() => readClientAiConfig());
   const [capsLoading, setCapsLoading] = useState(true);
   const [capsError, setCapsError] = useState("");
   const [capsReloadKey, setCapsReloadKey] = useState(0);
@@ -54,6 +64,16 @@ export function AIPage() {
     };
   }, [capsReloadKey]);
 
+  useEffect(() => {
+    const refreshClientConfig = () => setClientConfig(readClientAiConfig());
+    window.addEventListener(CLIENT_AI_CONFIG_EVENT, refreshClientConfig);
+    window.addEventListener("storage", refreshClientConfig);
+    return () => {
+      window.removeEventListener(CLIENT_AI_CONFIG_EVENT, refreshClientConfig);
+      window.removeEventListener("storage", refreshClientConfig);
+    };
+  }, []);
+
   function retryCapabilities() {
     setCapsReloadKey((key) => key + 1);
   }
@@ -78,7 +98,12 @@ export function AIPage() {
     tabRefs.current[next]?.focus();
   }
 
-  const statusAvailable = capabilities?.available === true;
+  const effectiveCapabilities = useMemo(
+    () => (capabilities ? withClientAiConfig(capabilities, clientConfig) : null),
+    [capabilities, clientConfig],
+  );
+  const statusAvailable = effectiveCapabilities?.available === true;
+  const hasClientModel = effectiveCapabilities?.models.some((model) => model.source === "client") === true;
 
   return (
     <div className="page-stack page-enter min-w-0" data-testid="ai-page">
@@ -94,11 +119,15 @@ export function AIPage() {
             </span>
           </h1>
           <p className="mt-3 max-w-2xl text-[0.82rem] leading-7 text-muted">
-            把问题问清楚，把学习看清楚。AI 对话只使用已配置的模型；学习分析由固定规则从真实记录生成，不冒充 AI 判断。
+            把问题问清楚，把学习看清楚。在「模型 API 设置」里填写自己的模型凭据，密钥只保存在当前浏览器；学习分析由固定规则从真实记录生成，不冒充 AI 判断。
           </p>
         </div>
 
         <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+          <Link to="/app/settings/ai" className={buttonStyles({ variant: "ghost", size: "sm" })}>
+            <Settings2 className="size-3.5" aria-hidden="true" />
+            模型 API 设置
+          </Link>
           {capabilities ? (
             <div
               className={cn(
@@ -115,10 +144,12 @@ export function AIPage() {
                   statusAvailable ? "bg-success" : "bg-clay",
                 )}
               />
-              <span className="min-w-0 break-words">
-                {statusAvailable
-                  ? `AI 对话可用 · ${capabilities.models.length} 个模型`
-                  : "AI 对话未配置 · 学习分析可用"}
+                <span className="min-w-0 break-words">
+                  {statusAvailable
+                    ? hasClientModel
+                      ? `AI 对话可用 · 含浏览器本地模型（共 ${effectiveCapabilities?.models.length ?? 0} 个）`
+                      : `AI 对话可用 · ${effectiveCapabilities?.models.length ?? 0} 个模型`
+                    : "AI 对话未配置 · 学习分析可用"}
               </span>
             </div>
           ) : capsLoading ? (
@@ -186,7 +217,7 @@ export function AIPage() {
         className="min-w-0"
       >
         <ChatPanel
-          capabilities={capabilities}
+          capabilities={effectiveCapabilities}
           capabilitiesLoading={capsLoading}
           capabilitiesError={capsError}
           onRetryCapabilities={retryCapabilities}
