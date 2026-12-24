@@ -1,0 +1,31 @@
+{
+  "testedAt": "2026-12-24T09:41:03.653Z",
+  "baseUrl": "https://***.***.***.***:3000",
+  "passed": 18,
+  "checks": [
+    "公网真实登录进入学习首页",
+    "HttpOnly 会话 Cookie 不暴露给页面脚本",
+    "首页显示生产库中真实的今日任务",
+    "/app/subjects 显示真实内容：我的科目",
+    "/app/subjects 显示真实内容：数学",
+    "/app/questions 显示真实内容：在线题库",
+    "/app/questions 显示真实内容：导入",
+    "/app/plan 显示真实内容：学习计划",
+    "/app/plan 显示真实内容：部署验收任务",
+    "/app/stats 显示真实内容：学习统计",
+    "/app/stats 显示真实内容：复习建议",
+    "/app/exams 显示真实内容：模拟考试",
+    "/app/exams 显示真实内容：新建试卷",
+    "/app/ai 显示真实内容：AI 工作空间",
+    "/app/ai 显示真实内容：尚未配置 AI 模型",
+    "生产环境未配置 AI 时显示诚实不可用状态",
+    "生产环境移动端首页无横向溢出",
+    "生产页面没有未捕获 JS 异常或 console.error"
+  ],
+  "errors": [],
+  "screenshots": [
+    "production-home.png",
+    "production-ai-unavailable.png",
+    "production-mobile.png"
+  ]
+}

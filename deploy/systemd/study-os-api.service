@@ -1,0 +1,23 @@
+[Unit]
+Description=STUDY OS API (independent Node 24 service)
+After=network.target study-os-mysql.service
+Wants=study-os-mysql.service
+
+[Service]
+Type=simple
+User=studyos
+Group=studyos
+WorkingDirectory=/srv/study-os/current/apps/api
+EnvironmentFile=/srv/study-os/shared/api.env
+ExecStart=/opt/study-os-node/bin/node /srv/study-os/current/apps/api/dist/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/study-os/shared/uploads /srv/study-os/logs/api
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

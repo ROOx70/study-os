@@ -1,0 +1,21 @@
+[Unit]
+Description=STUDY OS dedicated MySQL 8 instance
+After=network.target
+Before=study-os-api.service
+
+[Service]
+Type=simple
+User=studyos-mysql
+Group=studyos-mysql
+ExecStart=/usr/sbin/mysqld --defaults-file=/srv/study-os/shared/mysql/my.cnf
+Restart=on-failure
+RestartSec=4
+LimitNOFILE=65535
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/study-os/mysql /srv/study-os/run /srv/study-os/logs/mysql
+
+[Install]
+WantedBy=multi-user.target

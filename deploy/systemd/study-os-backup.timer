@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily STUDY OS backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=120s
+Unit=study-os-backup.service
+
+[Install]
+WantedBy=timers.target

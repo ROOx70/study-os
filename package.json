@@ -1,6 +1,6 @@
 {
   "name": "study-os",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "STUDY OS — 个人学习与升学备考空间",
   "packageManager": "pnpm@11.28.5",

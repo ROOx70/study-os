@@ -1,0 +1,90 @@
+{
+  "testedAt": "2026-12-24T09:40:41.282Z",
+  "baseUrl": "https://***.***.***.***:3000",
+  "summary": {
+    "passed": 16,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "公网 HTTPS 首页可访问且证书有效",
+      "pass": true,
+      "detail": "200, 1389 bytes"
+    },
+    {
+      "name": "安全响应头 strict-transport-security",
+      "pass": true,
+      "detail": "max-age=31536000"
+    },
+    {
+      "name": "安全响应头 x-content-type-options",
+      "pass": true,
+      "detail": "nosniff"
+    },
+    {
+      "name": "安全响应头 x-frame-options",
+      "pass": true,
+      "detail": "DENY"
+    },
+    {
+      "name": "安全响应头 referrer-policy",
+      "pass": true,
+      "detail": "no-referrer"
+    },
+    {
+      "name": "CSRF 初始化可经公网 Nginx 到达 API",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "生产能力接口如实返回：无 SMTP、无需邮箱验证",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "公网注册真实创建账户并返回账户数据",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "生产会话 Cookie 具有 HttpOnly、Secure、SameSite=Lax",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "登录会话可读取本人账户",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "生产账号自动创建四个初始科目",
+      "pass": true,
+      "detail": "语文,数学,英语,计算机专业课程"
+    },
+    {
+      "name": "公网可写入真实学习任务",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "公网统计接口可用且从空真实数据开始",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "生产未配置 AI 密钥时能力接口如实返回不可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未配置 AI 时拒绝创建对话而不是伪造回答",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Nginx SPA fallback 正常返回前端入口",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

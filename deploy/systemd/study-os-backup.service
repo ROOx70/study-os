@@ -1,0 +1,16 @@
+[Unit]
+Description=STUDY OS database and uploads backup
+After=network.target study-os-mysql.service
+
+[Service]
+Type=oneshot
+User=studyos
+Group=studyos
+ExecStart=/srv/study-os/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/study-os/backups /srv/study-os/shared/uploads
