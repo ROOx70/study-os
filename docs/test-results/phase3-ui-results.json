@@ -1,0 +1,268 @@
+{
+  "startedAt": "2026-12-24T07:15:11.252Z",
+  "finishedAt": "2026-12-24T07:15:42.143Z",
+  "baseUrl": "http://127.0.0.1:4173",
+  "summary": {
+    "passed": 38,
+    "failed": 0,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "expectedNetworkNotices": 12
+  },
+  "checks": [
+    {
+      "name": "未登录访问学习空间会跳转登录页",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "阶段 02 的界面预览文案和预览入口已移除",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "注册页如实说明当前邮件能力，不承诺已验证",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "注册前端显示完整字段校验",
+      "pass": true,
+      "detail": "[\"用户名需为 3–20 位，可使用中文、字母、数字和下划线。\",\"请输入有效的邮箱地址。\",\"密码至少 10 位，并同时包含字母和数字。\",\"请再次输入密码。\"]"
+    },
+    {
+      "name": "注册校验邮箱格式与密码一致性",
+      "pass": true,
+      "detail": "[\"请输入有效的邮箱地址。\",\"两次输入的密码不一致。\"]"
+    },
+    {
+      "name": "注册成功自动登录并进入真实学习空间",
+      "pass": true,
+      "detail": "{\"sidebarUser\":\"z\\nzhixia\\n@zhixia\",\"hasAvatar\":true}"
+    },
+    {
+      "name": "HttpOnly 会话令牌不出现在 document.cookie",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "登录后的页面不再显示本机预览提示",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后真实会话保持登录",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "真实账户资料页展示数据库中的初始资料",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "个人资料保存到服务端数据库",
+      "pass": true,
+      "detail": "{\"nickname\":\"知夏\",\"bio\":\"把每一天的一小步，走成自己的路。\",\"goal\":\"每天完成一节数学练习，周末复盘错题。\",\"examName\":\"2027 年职教高考\",\"examDate\":\"2027-03-15\",\"timezone\":\"Asia/Shanghai\",\"avatarUrl\":null}"
+    },
+    {
+      "name": "头像通过真实上传接口保存到服务端",
+      "pass": true,
+      "detail": "/api/v1/files/30d1432f-9592-4638-b6ba-d3feb2cca486?variant=avatar"
+    },
+    {
+      "name": "头像通过同源鉴权接口以 WebP 提供",
+      "pass": true,
+      "detail": "{\"status\":200,\"type\":\"image/webp\",\"bytes\":2458}"
+    },
+    {
+      "name": "刷新后头像和资料仍然来自账户",
+      "pass": true,
+      "detail": "{\"nickname\":\"知夏\",\"examDate\":\"2027-03-15\"}"
+    },
+    {
+      "name": "恢复默认头像会真实删除服务端头像记录",
+      "pass": true,
+      "detail": "{\"nickname\":\"知夏\",\"bio\":\"把每一天的一小步，走成自己的路。\",\"goal\":\"每天完成一节数学练习，周末复盘错题。\",\"examName\":\"2027 年职教高考\",\"examDate\":\"2027-03-15\",\"timezone\":\"Asia/Shanghai\",\"avatarUrl\":null}"
+    },
+    {
+      "name": "账户默认外观为浅色/标准/舒适",
+      "pass": true,
+      "detail": "{\"theme\":\"light\",\"font\":\"md\",\"density\":\"comfortable\"}"
+    },
+    {
+      "name": "外观偏好保存到账户并在刷新后保持",
+      "pass": true,
+      "detail": "{\"theme\":\"dark\",\"font\":\"xl\",\"density\":\"compact\",\"active\":3}"
+    },
+    {
+      "name": "恢复默认外观会同步到账户",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "学习偏好保存到账户并在刷新后保持",
+      "pass": true,
+      "detail": "{\"subject\":\"math\",\"goal\":\"60\"}"
+    },
+    {
+      "name": "账户与安全页展示真实账户信息和登录会话",
+      "pass": true,
+      "detail": "{\"sessionCount\":2,\"currentCount\":1,\"hasResend\":false,\"overflow\":false}"
+    },
+    {
+      "name": "未配置 SMTP 时不显示可发送验证邮件的按钮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "在界面确认后其他设备会话被真实撤销",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "修改密码时服务端拒绝错误的当前密码",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "界面修改密码成功提示并撤销其他会话",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "修改密码成功提示说明已退出其他会话",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "通过用户菜单退出登录并回到登录页",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "退出后再访问学习空间仍被登录守卫拦截",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "修改密码后旧密码登录失败且不进入应用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "新密码登录成功并恢复真实会话",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "真实登录后的移动端首页布局正常且不溢出",
+      "pass": true,
+      "detail": "{\"asideHidden\":true,\"bottomVisible\":true,\"overflow\":false}"
+    },
+    {
+      "name": "移动端账户与安全页无横向溢出",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "退出所有设备撤销当前与其他设备的全部会话",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "退出所有设备后访问 /app 会回到登录页",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未配置 SMTP 时忘记密码页明确不可用且没有假发送按钮",
+      "pass": true,
+      "detail": "{\"submitButtons\":0}"
+    },
+    {
+      "name": "缺少令牌的重置密码页说明链接不完整",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "缺少令牌的邮箱验证页说明链接不完整且不会伪装成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "浏览器没有未捕获 JavaScript 异常或脚本 console.error",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "仅出现预期登录校验产生的 400/401 网络日志",
+      "pass": true,
+      "detail": "count=12"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "expectedNetworkNotices": [
+    {
+      "path": "/app",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/register",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/app/settings/account",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request) http://127.0.0.1:4173/api/v1/auth/change-password"
+    },
+    {
+      "path": "/app/settings/account",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/app",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/app",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/auth/login"
+    },
+    {
+      "path": "/app/settings/account",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/app",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/forgot-password",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/reset-password",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/verify-email",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    },
+    {
+      "path": "/login",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4173/api/v1/me"
+    }
+  ],
+  "metrics": {},
+  "screenshots": [
+    "docs/screenshots/phase3/01-login.png",
+    "docs/screenshots/phase3/02-home-authenticated.png",
+    "test-artifacts/phase3/avatar-crop-dialog.png",
+    "docs/screenshots/phase3/03-profile-account.png",
+    "docs/screenshots/phase3/04-appearance-dark.png",
+    "docs/screenshots/phase3/05-account-security.png",
+    "docs/screenshots/phase3/06-home-mobile.png",
+    "docs/screenshots/phase3/07-account-security-mobile.png"
+  ],
+  "fatalError": null
+}

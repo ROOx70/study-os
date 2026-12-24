@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { usePreview } from "../../app/PreviewProvider";
+import { useAccount } from "../../app/AccountProvider";
 import { navGroups, primaryNav } from "../../app/navigation";
 import { cn } from "../../lib/cn";
 import { BrandLockup, LogoMark } from "../Brand";
@@ -13,8 +13,9 @@ export function Sidebar({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const { profile } = usePreview();
-  const displayName = profile.nickname.trim() || "预览学习者";
+  const { account } = useAccount();
+  const profile = account?.profile;
+  const displayName = profile?.nickname.trim() || account?.user.username || "学习者";
 
   return (
     <aside
@@ -92,16 +93,18 @@ export function Sidebar({
             to="/app/profile"
             className="group mb-2 flex items-center gap-3 rounded-[12px] px-2.5 py-2 transition-colors hover:bg-rail-raised/65"
           >
-            <Avatar name={displayName} src={profile.avatarDataUrl} className="size-9 text-[0.84rem]" />
+            <Avatar name={displayName} src={profile?.avatarUrl} className="size-9 text-[0.84rem]" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.78rem] font-semibold text-rail-ink">{displayName}</span>
-              <span className="mt-0.5 block truncate text-[0.62rem] text-rail-muted">仅本机预览 · 未同步</span>
+              <span className="mt-0.5 block truncate text-[0.62rem] text-rail-muted">
+                {account ? `@${account.user.username}` : "个人学习空间"}
+              </span>
             </span>
             <ChevronRight className="size-3.5 text-rail-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </NavLink>
         ) : (
           <NavLink to="/app/profile" aria-label="个人资料预览" className="mb-2 flex justify-center py-1.5">
-            <Avatar name={displayName} src={profile.avatarDataUrl} className="size-9 text-[0.84rem]" />
+            <Avatar name={displayName} src={profile?.avatarUrl} className="size-9 text-[0.84rem]" />
           </NavLink>
         )}
         <button

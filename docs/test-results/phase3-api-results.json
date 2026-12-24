@@ -1,0 +1,307 @@
+{
+  "startedAt": "2026-12-24T07:20:14.064Z",
+  "finishedAt": "2026-12-24T07:20:15.681Z",
+  "api": "http://127.0.0.1:3100",
+  "summary": {
+    "passed": 59,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "测试 API 与隔离测试库已就绪",
+      "pass": true,
+      "detail": "{\"status\":\"ok\"}"
+    },
+    {
+      "name": "未配置 SMTP 时能力接口如实报告不可用",
+      "pass": true,
+      "detail": "{\"capabilities\":{\"emailVerificationRequired\":false,\"emailDeliveryAvailable\":false,\"passwordResetAvailable\":false}}"
+    },
+    {
+      "name": "CSRF 接口签发令牌与同站 Cookie",
+      "pass": true,
+      "detail": "tokenLength=32"
+    },
+    {
+      "name": "CSRF Cookie 非 HttpOnly 且 SameSite=Lax",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未登录无法访问私人账户接口",
+      "pass": true,
+      "detail": "{\"status\":401,\"code\":\"AUTH_REQUIRED\",\"message\":\"请先登录后再继续。\"}"
+    },
+    {
+      "name": "缺少 CSRF 令牌的写请求被拒绝",
+      "pass": true,
+      "detail": "{\"status\":403,\"code\":\"CSRF_FAILED\",\"message\":\"安全校验失败，请刷新页面后再试。\"}"
+    },
+    {
+      "name": "非允许来源的写请求被拒绝",
+      "pass": true,
+      "detail": "{\"status\":403,\"code\":\"CSRF_ORIGIN\",\"message\":\"请求来源未获允许，请刷新页面后再试。\"}"
+    },
+    {
+      "name": "注册接口在服务端校验所有必填字段",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"VALIDATION_ERROR\",\"message\":\"请检查填写的内容。\",\"fields\":[\"username\",\"email\",\"password\",\"confirmPassword\"]}"
+    },
+    {
+      "name": "注册接口独立校验密码强度和两次密码一致性",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"VALIDATION_ERROR\",\"message\":\"请检查填写的内容。\",\"fields\":[\"password\",\"confirmPassword\"]}"
+    },
+    {
+      "name": "真实注册成功并自动建立会话",
+      "pass": true,
+      "detail": "{\"status\":201,\"user\":{\"id\":\"6ba6c148-029a-428a-b5d5-831dc9b8a96f\",\"username\":\"Phase3A_my18f1ak6aca\",\"email\":\"phase3.a.my18f1ak6aca@example.test\",\"role\":\"user\",\"emailVerified\":false,\"createdAt\":\"2026-12-24T07:20:14.232Z\"},\"emailSent\":false}"
+    },
+    {
+      "name": "注册响应不泄露密码哈希或会话令牌",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "会话 Cookie 使用 HttpOnly、SameSite=Lax 与 Path=/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "安全响应头生效且隐藏 X-Powered-By",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "数据库只保存 Argon2id 密码哈希",
+      "pass": true,
+      "detail": "$argon2id$v="
+    },
+    {
+      "name": "用户名按大小写不敏感保持唯一并返回字段提示",
+      "pass": true,
+      "detail": "{\"status\":409,\"code\":\"ACCOUNT_EXISTS\",\"message\":\"这些账户信息已经被使用，请检查后重试。\",\"fields\":[\"username\"]}"
+    },
+    {
+      "name": "邮箱按大小写不敏感保持唯一并返回字段提示",
+      "pass": true,
+      "detail": "{\"status\":409,\"code\":\"ACCOUNT_EXISTS\",\"message\":\"这些账户信息已经被使用，请检查后重试。\",\"fields\":[\"email\"]}"
+    },
+    {
+      "name": "注册自动建立资料与默认偏好，且 /me 返回真实账户",
+      "pass": true,
+      "detail": "{\"user\":{\"id\":\"6ba6c148-029a-428a-b5d5-831dc9b8a96f\",\"username\":\"Phase3A_my18f1ak6aca\",\"email\":\"phase3.a.my18f1ak6aca@example.test\",\"role\":\"user\",\"emailVerified\":false,\"createdAt\":\"2026-12-24T07:20:14.232Z\"},\"profile\":{\"nickname\":\"\",\"bio\":\"\",\"goal\":\"\",\"examName\":\"\",\"examDate\":null,\"timezone\":\"Asia/Shanghai\",\"avatarUrl\":null},\"preferences\":{\"theme\":\"light\",\"fontSize\":\"md\",\"density\":\"comfortable\",\"learning\":{\"defaultSubject\":\"\",\"dailyGoalMinutes\":0}}}"
+    },
+    {
+      "name": "退出登录撤销当前会话并清除 Cookie",
+      "pass": true,
+      "detail": "status=204"
+    },
+    {
+      "name": "用户名登录成功并建立默认 12 小时会话",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "非记住登录的过期时间约为 12 小时",
+      "pass": true,
+      "detail": "hours=12.00"
+    },
+    {
+      "name": "邮箱登录（大小写不敏感）与记住登录 30 天生效",
+      "pass": true,
+      "detail": "status=200, days=30.0"
+    },
+    {
+      "name": "错误密码返回统一且不泄露账户状态的提示",
+      "pass": true,
+      "detail": "{\"status\":401,\"code\":\"INVALID_CREDENTIALS\",\"message\":\"用户名、邮箱或密码不正确。\"}"
+    },
+    {
+      "name": "登录输入不会造成 SQL 注入或异常泄漏",
+      "pass": true,
+      "detail": "{\"status\":401,\"code\":\"INVALID_CREDENTIALS\",\"message\":\"用户名、邮箱或密码不正确。\"}"
+    },
+    {
+      "name": "第二台设备可独立登录",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "可查看当前账户的全部登录会话并识别当前会话",
+      "pass": true,
+      "detail": "[{\"current\":false,\"device\":\"浏览器\",\"rememberMe\":false},{\"current\":true,\"device\":\"浏览器\",\"rememberMe\":true}]"
+    },
+    {
+      "name": "第二个独立账户注册成功并获得独立 userId",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "其他账户无法撤销不属于自己的会话",
+      "pass": true,
+      "detail": "{\"status\":404,\"code\":\"SESSION_NOT_FOUND\",\"message\":\"没有找到这次登录会话。\"}"
+    },
+    {
+      "name": "所有者可撤销指定会话且该设备立即失效",
+      "pass": true,
+      "detail": "{\"revoke\":{\"status\":200},\"after\":{\"status\":401,\"code\":\"SESSION_EXPIRED\",\"message\":\"登录已过期，请重新登录。\"}}"
+    },
+    {
+      "name": "个人资料真实持久化到数据库",
+      "pass": true,
+      "detail": "{\"nickname\":\"知夏\",\"bio\":\"把每一天的一小步，走成自己的路。\",\"goal\":\"每天完成一节数学练习，周末复盘错题。\",\"examName\":\"2027 年职教高考\",\"examDate\":\"2027-03-15\",\"timezone\":\"Asia/Shanghai\",\"avatarUrl\":null}"
+    },
+    {
+      "name": "资料接口拒绝非法时区与不存在的日期",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"VALIDATION_ERROR\",\"message\":\"请检查填写的内容。\",\"fields\":[\"examDate\",\"timezone\"]}"
+    },
+    {
+      "name": "刷新/重新请求后资料仍然存在",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "修改 B 资料不会影响 A 的资料",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "外观与学习偏好真实保存到账户",
+      "pass": true,
+      "detail": "{\"theme\":\"dark\",\"fontSize\":\"xl\",\"density\":\"compact\",\"learning\":{\"defaultSubject\":\"math\",\"dailyGoalMinutes\":60}}"
+    },
+    {
+      "name": "偏好接口拒绝非法主题与超范围目标",
+      "pass": true,
+      "detail": "{\"theme\":\"请选择有效的主题。\",\"learning.dailyGoalMinutes\":\"每日目标不能超过 720 分钟。\"}"
+    },
+    {
+      "name": "A 的偏好变化不影响 B 的默认偏好",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "头像上传由服务端校验、重编码并写入账户",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "头像通过鉴权接口读取为 WebP，原始文件未公开",
+      "pass": true,
+      "detail": "status=200, type=image/webp, bytes=2610"
+    },
+    {
+      "name": "头像生成较小缩略图",
+      "pass": true,
+      "detail": "thumbBytes=738"
+    },
+    {
+      "name": "头像支持 ETag 条件缓存",
+      "pass": true,
+      "detail": "status=304"
+    },
+    {
+      "name": "其他账户无法读取 A 的头像文件",
+      "pass": true,
+      "detail": "{\"status\":404,\"code\":\"FILE_NOT_FOUND\",\"message\":\"没有找到这个文件。\"}"
+    },
+    {
+      "name": "未登录无法读取私人头像文件",
+      "pass": true,
+      "detail": "{\"status\":401,\"code\":\"AUTH_REQUIRED\",\"message\":\"请先登录后再继续。\"}"
+    },
+    {
+      "name": "伪装成 PNG 的非图片文件被真实内容校验拒绝",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"INVALID_IMAGE\",\"message\":\"无法读取图片，请选择有效的 JPG、PNG 或 WebP 图片。\"}"
+    },
+    {
+      "name": "SVG 头像上传被拒绝",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"UNSUPPORTED_IMAGE_TYPE\",\"message\":\"仅支持 JPG、PNG 或 WebP 图片。\"}"
+    },
+    {
+      "name": "未提供图片字段时返回明确错误",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"UPLOAD_FAILED\",\"message\":\"图片上传失败，请检查后重试。\"}"
+    },
+    {
+      "name": "超过 5 MB 的头像在上传阶段被拒绝",
+      "pass": true,
+      "detail": "{\"status\":413,\"code\":\"FILE_TOO_LARGE\",\"message\":\"图片不能超过 5 MB，请压缩后再试。\"}"
+    },
+    {
+      "name": "更换头像会替换账户记录并清理旧文件",
+      "pass": true,
+      "detail": "files=[\"6a3696f8-9abf-49c1-90e9-da87c52f95f7-thumb.webp\",\"6a3696f8-9abf-49c1-90e9-da87c52f95f7.webp\"]"
+    },
+    {
+      "name": "删除头像恢复默认并清理存储文件",
+      "pass": true,
+      "detail": "status=200, files=[]"
+    },
+    {
+      "name": "重复删除默认头像保持幂等",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "邮箱验证令牌为一次性且可正确标记验证状态",
+      "pass": true,
+      "detail": "first=200, replay=400"
+    },
+    {
+      "name": "重置密码令牌一次性有效、撤销旧会话并更新登录密码",
+      "pass": true,
+      "detail": "{\"reset\":200,\"sessionAfter\":401,\"replay\":400,\"oldLogin\":401,\"newLogin\":200}"
+    },
+    {
+      "name": "未配置 SMTP 时找回密码明确返回不可用，不伪造已发送",
+      "pass": true,
+      "detail": "{\"status\":503,\"code\":\"EMAIL_NOT_CONFIGURED\",\"message\":\"邮件服务尚未配置，暂时无法通过邮箱重置密码。\"}"
+    },
+    {
+      "name": "服务端拒绝过期会话并要求重新登录",
+      "pass": true,
+      "detail": "{\"status\":401,\"code\":\"SESSION_EXPIRED\",\"message\":\"登录已过期，请重新登录。\"}"
+    },
+    {
+      "name": "修改密码需要当前密码正确",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"CURRENT_PASSWORD_INVALID\",\"message\":\"当前密码不正确。\",\"fields\":[\"currentPassword\"]}"
+    },
+    {
+      "name": "修改密码后其他设备会话被撤销，当前会话保留",
+      "pass": true,
+      "detail": "{\"change\":200,\"revoked\":1,\"other\":401,\"current\":200}"
+    },
+    {
+      "name": "修改密码后旧密码失效、新密码生效",
+      "pass": true,
+      "detail": "old=401, new=200"
+    },
+    {
+      "name": "退出所有设备会撤销该账户全部会话",
+      "pass": true,
+      "detail": "logout=204, own=401, other=401"
+    },
+    {
+      "name": "退出 A 的全部设备不会影响账户 B",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "同一账户的连续登录失败会触发 429 限流并给出 Retry-After",
+      "pass": true,
+      "detail": "{\"status\":429,\"code\":\"RATE_LIMITED\",\"message\":\"尝试次数过多，请在约 15 分钟后重试。\"}"
+    },
+    {
+      "name": "测试全程没有未预期的 5xx 响应",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "fatalError": null
+}

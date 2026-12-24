@@ -5,12 +5,14 @@ import { EmptyStateArt } from "../../components/Illustrations";
 import { buttonStyles } from "../../components/ui/Button";
 import { AppearanceSettingsPage } from "./AppearanceSettingsPage";
 import { LearningPreferencesPage } from "./LearningPreferencesPage";
+import { AccountSettingsPage } from "./AccountSettingsPage";
 
 export function SettingsSectionPage() {
   const { section = "appearance" } = useParams();
 
   if (section === "appearance") return <AppearanceSettingsPage />;
   if (section === "learning") return <LearningPreferencesPage />;
+  if (section === "account") return <AccountSettingsPage />;
 
   const meta = settingsSections[section];
   if (!meta) return <SettingsMissing />;

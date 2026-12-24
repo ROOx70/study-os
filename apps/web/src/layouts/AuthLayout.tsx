@@ -9,8 +9,37 @@ export function AuthLayout() {
   const { pathname } = useLocation();
   const isRegister = pathname === "/register";
   const isForgot = pathname === "/forgot-password";
+  const isReset = pathname === "/reset-password";
+  const isVerify = pathname === "/verify-email";
+  const isUtilityFlow = isForgot || isReset || isVerify;
 
-  useDocumentTitle(isRegister ? "创建账户" : isForgot ? "找回密码" : "登录");
+  useDocumentTitle(isRegister ? "创建账户" : isForgot ? "找回密码" : isReset ? "重置密码" : isVerify ? "验证邮箱" : "登录");
+
+  const kicker = isForgot
+    ? "A WAY BACK IN"
+    : isRegister
+      ? "A CLEAN FIRST PAGE"
+      : isReset
+        ? "A NEW KEY"
+        : isVerify
+          ? "ONE SMALL CONFIRMATION"
+          : "BACK TO YOUR DESK";
+  const poleTitle = isForgot
+    ? "别急，\n我们一步一步来。"
+    : isRegister
+      ? "从第一页，\n开始积累。"
+      : isReset
+        ? "重新设好，\n继续向前。"
+        : isVerify
+          ? "确认是你，\n再一起开始。"
+          : "把目标，\n拆成今天的一页。";
+  const poleCopy = isForgot
+    ? "找回密码需要经过真实可验证的邮箱流程。如果邮件服务尚未配置，页面会直接说明不可用，而不是假装邮件已经寄出。"
+    : isReset
+      ? "设置新的密码后，其他设备上的旧会话会被退出。每一条重置链接只可使用一次，并且很快会过期。"
+      : isVerify
+        ? "这一步只为确认这封邮箱属于你。确认之后，就可以安心回到自己的学习空间。"
+        : "题库、练习、考试、计划与复盘，会沿着你的学习轨迹慢慢长在一起。先做好今天这一页。";
 
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[minmax(27rem,0.9fr)_minmax(0,1.1fr)]">
@@ -23,16 +52,14 @@ export function AuthLayout() {
         <div className="relative z-10 max-w-[35rem] pb-8 pt-16">
           <p className="flex items-center gap-3 font-mono text-[0.64rem] uppercase tracking-[0.23em] text-rail-muted">
             <span className="h-px w-8 bg-rail-accent" />
-            {isForgot ? "A WAY BACK IN" : isRegister ? "A CLEAN FIRST PAGE" : "BACK TO YOUR DESK"}
+            {kicker}
           </p>
           <h1 className="mt-7 whitespace-pre-line font-serif text-[clamp(3.1rem,4.6vw,5rem)] font-semibold leading-[1.16] tracking-[-0.045em] text-rail-ink">
-            {isForgot ? "别急，\n我们一步一步来。" : isRegister ? "从第一页，\n开始积累。" : "把目标，\n拆成今天的一页。"}
+            {poleTitle}
             <span className="text-rail-accent">.</span>
           </h1>
           <p className="mt-7 max-w-md text-[0.94rem] leading-8 text-rail-muted">
-            {isForgot
-              ? "找回密码必须经过真实可验证的邮箱流程。在邮件服务接入之前，我们不会假装已经发送了一封信。"
-              : "题库、练习、考试、计划与复盘，会沿着你的学习轨迹慢慢长在一起。先做好今天这一页。"}
+            {poleCopy}
           </p>
           <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-[0.76rem] text-rail-muted">
             {["真实记录", "专注练习", "清晰反馈"].map((item, index) => (
@@ -61,7 +88,7 @@ export function AuthLayout() {
             </span>
           </Link>
           <p className="ml-auto text-[0.78rem] text-muted">
-            {isForgot ? (
+            {isUtilityFlow ? (
               <Link to="/login" className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-accent">
                 返回登录
               </Link>
@@ -90,9 +117,9 @@ export function AuthLayout() {
         <footer className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-6 pb-6 text-[0.68rem] text-muted sm:px-10 lg:px-14 xl:px-20">
           <span className="inline-flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-highlight" aria-hidden="true" />
-            阶段 02 · 品牌与前端基础预览
+            STUDY OS · 个人学习空间
           </span>
-          <span>账户服务将在第三阶段接入</span>
+          <span>数据只属于你</span>
         </footer>
       </main>
     </div>

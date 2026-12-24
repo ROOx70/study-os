@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, ListChecks, NotebookPen, Timer } from "lucide-react";
 import { Link } from "react-router-dom";
-import { usePreview, SUBJECT_OPTIONS } from "../app/PreviewProvider";
+import { useAccount, SUBJECT_OPTIONS } from "../app/AccountProvider";
 import { EmptyStateArt } from "../components/Illustrations";
 import { LogoMark } from "../components/Brand";
 import { buttonStyles } from "../components/ui/Button";
@@ -12,7 +12,9 @@ const weekDays = ["一", "二", "三", "四", "五", "六", "日"];
 const subjectSubtitles = ["语言与阅读", "逻辑与运算", "词汇与表达", "专业基础"] as const;
 
 export function HomePage() {
-  const { profile } = usePreview();
+  const { account } = useAccount();
+  if (!account) return null;
+  const profile = account.profile;
   const now = new Date();
   const today = formatTodayKicker(profile.timezone, now);
   const dayNumber = getTodayParts(profile.timezone, now).day;
@@ -212,12 +214,12 @@ function SubjectTemplateStrip() {
     <section aria-labelledby="subjects-template-heading">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
-          <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-accent">STARTING POINTS / 初始配置</p>
+          <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-accent">STARTING POINTS / 初始模板</p>
           <h2 id="subjects-template-heading" className="mt-1.5 font-serif text-[1.3rem] font-semibold tracking-[-0.025em] text-ink">
-            四门基础科目，已经留好位置
+            四门基础科目，将在题库阶段落位
           </h2>
         </div>
-        <p className="text-[0.68rem] text-muted">注册后生成个人副本，可自由增删</p>
+        <p className="text-[0.68rem] text-muted">科目管理将在第四阶段接入</p>
       </div>
       <div className="grid grid-cols-2 border-b border-line sm:grid-cols-4">
         {SUBJECT_OPTIONS.map((subject, index) => (
@@ -242,12 +244,13 @@ function CountdownPanel({
   timezone,
   daysLeft,
 }: {
-  examDate: string;
+  examDate: string | null;
   examName: string;
   timezone: string;
   daysLeft: number | null;
 }) {
-  const hasDate = Boolean(examDate) && daysLeft !== null;
+  const targetDate = examDate ?? "";
+  const hasDate = targetDate !== "" && daysLeft !== null;
   const isPast = hasDate && (daysLeft ?? 0) < 0;
 
   return (
@@ -271,7 +274,7 @@ function CountdownPanel({
           <h2 id="countdown-heading" className="mt-4 truncate font-serif text-[1.35rem] font-semibold tracking-[-0.02em]">
             {examName.trim() || "我的目标考试"}
           </h2>
-          <p className="mt-2 text-[0.74rem] text-rail-muted">{formatExamDate(examDate)}</p>
+          <p className="mt-2 text-[0.74rem] text-rail-muted">{formatExamDate(targetDate)}</p>
           <Link
             to="/app/profile"
             className="mt-6 inline-flex items-center gap-2 text-[0.76rem] font-semibold text-rail-ink underline decoration-rail-accent underline-offset-[5px] transition hover:text-rail-accent"

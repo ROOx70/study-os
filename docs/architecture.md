@@ -1,6 +1,6 @@
 # STUDY OS 产品与技术架构
 
-状态：阶段 02 已完成待验收。本文件是阶段 01 方案与已确认决策的仓库内记录，后续每阶段按此实现并更新。
+状态：阶段 03 已完成待验收。本文件是阶段 01 方案与已确认决策的仓库内记录，后续每阶段按此实现并更新。
 
 ## 1. 产品边界
 
@@ -21,7 +21,7 @@ study-os/
 ├─ apps/
 │  ├─ web/                 React + Vite 前端（阶段 02 已创建）
 │  └─ api/                 Express + Prisma API（阶段 03 创建）
-├─ packages/contracts/     共享的 Zod 契约（阶段 03 创建）
+├─ packages/contracts/     共享的 Zod 契约（阶段 04 起逐步抽取）
 ├─ templates/              题库导入模板（阶段 04 创建）
 ├─ docs/                  设计、架构、测试与运维文档
 ├─ deploy/                 Nginx / PM2 / 备份恢复（阶段 07 创建）
@@ -34,9 +34,9 @@ study-os/
 
 | 层 | 规划 / 实现 |
 |---|---|
-| 前端 | React 19、TypeScript 6、Vite 8、Tailwind CSS 4、React Router 7、Lucide；图表阶段 05 接入 ECharts |
-| 后端 | Node.js 24、Express、TypeScript、Prisma、Zod，按领域拆分的模块化单体 |
-| 数据库 | MySQL 8，开发 / 测试 / 生产分库，Prisma Migrate 管理迁移 |
+| 前端 | React 19、TypeScript 6、Vite 8、Tailwind CSS 4、React Router 7、Lucide；已接真实账户 API；图表阶段 05 接入 ECharts |
+| 后端 | Node.js 24、Express 5、TypeScript、Prisma 6、Zod、Helmet、Multer、Sharp、Nodemailer；模块化单体已创建 |
+| 数据库 | MySQL 8；项目独立本机实例 3307，开发 `study_os_dev` / 测试 `study_os_test` 分库，Prisma Migrate 管理迁移 |
 | 实时 | AI 输出使用 SSE；标准 `fetch` 流与 AbortSignal 停止 |
 | 后台任务 | worker 进程 + MySQL 任务表，任务幂等；处理导入、超时交卷、清理和备份编排 |
 | 文件 | 存储适配层；本地独立上传目录（Web 根目录之外），DB 只存元数据 |
@@ -49,17 +49,18 @@ study-os/
 
 公共区：
 
-- `/login`、`/register`、`/forgot-password`
-- 阶段 03 补充：`/reset-password`、`/verify-email`
+- `/login`、`/register`、`/forgot-password`（已实现；未配置 SMTP 时找回密码诚实显示不可用）
+- `/reset-password`、`/verify-email`（已实现；分别处理邮件重置与邮箱验证令牌）
 
 应用区（`/app`）：
 
 | 路由 | 模块 | 当前状态 |
 |---|---|---|
-| `/app` | 学习首页 | 阶段 02 已实现空状态与倒计时预览 |
-| `/app/profile` | 个人资料 | 阶段 02 本机预览；阶段 03 接账户 |
-| `/app/settings/appearance` | 外观设置 | 阶段 02 本机立即生效 |
-| `/app/settings/learning` | 学习偏好 | 阶段 02 本机预览 |
+| `/app` | 学习首页 | 已接真实账户；空状态与真实倒计时由账户资料计算 |
+| `/app/profile` | 个人资料 | 已实现；资料与头像保存到服务端 |
+| `/app/settings/appearance` | 外观设置 | 已实现；保存到账户，跨会话生效 |
+| `/app/settings/learning` | 学习偏好 | 已实现；保存到账户 |
+| `/app/settings/account` | 账户与安全 | 已实现；会话、改密、退出所有设备、邮箱验证状态 |
 | `/app/settings/:section` | 其余设置 | 阶段说明页，无伪开关 |
 | `/app/subjects` | 我的科目 | 阶段 04 |
 | `/app/questions` | 在线题库 | 阶段 04 |
@@ -73,7 +74,7 @@ study-os/
 
 ## 5. 数据模型规划
 
-完整的数据关系在阶段 03 迁移中落地，至少包含以下实体（`*` 为必要补充）：
+阶段 03 已落地账户域七张表（users / user_profiles / user_preferences / user_sessions / auth_tokens / uploaded_files / security_rate_limits）。以下为完整目标数据域（`*` 为必要补充），其余随阶段 04 起迁移落地：
 
 - 账户与偏好：`users`、`user_profiles`、`user_preferences`、`feedback_settings*`、`user_feedback_sounds*`、`user_sessions`、`auth_tokens*`、`uploaded_files`
 - 学习内容：`subjects`、`chapters`、`knowledge_points`、`questions`、`question_options`、`tags*`、`question_tags`、`question_knowledge_points*`、`personal_notes`
@@ -146,8 +147,8 @@ study-os/
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | 01 | 环境检查与实施方案 | 已完成，用户确认原则 |
-| 02 | 品牌、前端基础、登录注册界面、外壳、首页、资料、设置；浏览器验收 | **本轮完成，待用户验收** |
-| 03 | 独立仓库/数据库、真实账户、会话、资料与头像安全上传、CSRF 与隔离 | 未开始 |
+| 02 | 品牌、前端基础、登录注册界面、外壳、首页、资料、设置；浏览器验收 | 已完成，用户确认进入阶段 03 |
+| 03 | 独立仓库/数据库、真实账户、会话、资料与头像安全上传、CSRF、限流、邮箱流程与隔离 | **已完成待验收**；见 [阶段 03 验收报告](phase-3-report.md) |
 | 04 | 科目/知识点/题库/三格式导入/刷题/反馈/错题本/模拟考试 | 未开始 |
 | 05 | 学习计划、真实计时、统计、复习建议 | 未开始 |
 | 06 | 多模型 AI、流式、搜索引用、学习分析、财经分析 | 未开始 |

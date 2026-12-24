@@ -1,5 +1,5 @@
 import { Check, Monitor, Moon, RotateCcw, Sun } from "lucide-react";
-import { usePreview, type Density, type FontSize, type ThemeMode } from "../../app/PreviewProvider";
+import { useAccount, type Density, type FontSize, type ThemeMode } from "../../app/AccountProvider";
 import { useToast } from "../../app/ToastProvider";
 import { Button, buttonStyles } from "../../components/ui/Button";
 import { cn } from "../../lib/cn";
@@ -67,8 +67,16 @@ function MiniTheme({ light = false }: { light?: boolean }) {
 }
 
 export function AppearanceSettingsPage() {
-  const { preferences, resolvedTheme, updatePreferences, resetAppearance } = usePreview();
+  const { preferences, resolvedTheme, updatePreferences, clearError } = useAccount();
   const { showToast } = useToast();
+
+  async function applyPreference(patch: { theme?: ThemeMode; fontSize?: FontSize; density?: Density }) {
+    try {
+      await updatePreferences(patch);
+    } catch (error) {
+      showToast(clearError(error), "warning");
+    }
+  }
 
   return (
     <div className="flex flex-col gap-7" data-testid="appearance-page">
@@ -91,7 +99,7 @@ export function AppearanceSettingsPage() {
                 type="button"
                 data-testid={`theme-option-${option.value}`}
                 aria-pressed={active}
-                onClick={() => updatePreferences({ theme: option.value })}
+                onClick={() => void applyPreference({ theme: option.value })}
                 className={cn(
                   "group rounded-[18px] border bg-surface p-2.5 text-left transition duration-200",
                   active ? "border-accent ring-2 ring-accent/15" : "border-line hover:border-line-strong",
@@ -139,7 +147,7 @@ export function AppearanceSettingsPage() {
                 type="button"
                 data-testid={`font-option-${option.value}`}
                 aria-pressed={active}
-                onClick={() => updatePreferences({ fontSize: option.value })}
+                onClick={() => void applyPreference({ fontSize: option.value })}
                 className={cn(
                   "flex min-h-[4.8rem] flex-col items-center justify-center gap-1 rounded-[14px] border px-2 transition",
                   active ? "border-accent bg-clay-wash text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
@@ -182,7 +190,7 @@ export function AppearanceSettingsPage() {
                 type="button"
                 data-testid={`density-option-${option.value}`}
                 aria-pressed={active}
-                onClick={() => updatePreferences({ density: option.value })}
+                onClick={() => void applyPreference({ density: option.value })}
                 className={cn(
                   "rounded-[14px] border px-4 py-3.5 text-left transition",
                   active ? "border-accent bg-clay-wash" : "border-line bg-surface hover:border-line-strong",
@@ -233,15 +241,19 @@ export function AppearanceSettingsPage() {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => {
-            resetAppearance();
-            showToast("已恢复默认外观：浅色、标准字号、舒适密度。", "info");
+          onClick={async () => {
+            try {
+              await updatePreferences({ theme: "light", fontSize: "md", density: "comfortable" });
+              showToast("已恢复默认外观：浅色、标准字号、舒适密度。", "success");
+            } catch (error) {
+              showToast(clearError(error), "warning");
+            }
           }}
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           恢复默认外观
         </Button>
-        <p className="text-[0.7rem] leading-6 text-muted">更改会自动保存到本机浏览器；同时尊重系统“减少动态效果”设置。</p>
+        <p className="text-[0.7rem] leading-6 text-muted">更改会自动保存到你的 STUDY OS 账户；同时尊重系统“减少动态效果”设置。</p>
       </div>
     </div>
   );

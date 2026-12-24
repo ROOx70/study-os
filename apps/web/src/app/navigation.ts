@@ -170,14 +170,14 @@ export const settingsSections: Record<string, SettingsMeta> = {
     caption: "主题、字号与密度",
     title: "外观",
     kicker: "APPEARANCE",
-    description: "让这个空间适合你的阅读习惯。本阶段的预览设置会自动保存在这台设备的浏览器中。",
+    description: "让这个空间适合你的阅读习惯。外观设置会即时生效，并安全保存到你的 STUDY OS 账户。",
   },
   learning: {
     label: "学习偏好",
     caption: "默认科目与每日目标",
     title: "学习偏好",
     kicker: "LEARNING PREFERENCES",
-    description: "设定默认的起点和每天想投入的时间。本阶段只保存在本机浏览器，第三阶段接入账户同步。",
+    description: "设定默认的起点和每天想投入的时间。偏好会保存到账户，登录其他设备时也会跟随你。",
   },
   feedback: {
     label: "学习反馈",
@@ -212,12 +212,9 @@ export const settingsSections: Record<string, SettingsMeta> = {
   account: {
     label: "账户与安全",
     caption: "昵称、密码与登录会话",
-    phase: 3,
-    phaseLabel: "第三阶段接入",
     title: "账户与安全",
     kicker: "ACCOUNT & SECURITY",
-    description: "真实账户、密码管理、登录会话与退出所有设备将在第三阶段接入。当前个人资料仅为本机界面预览。",
-    bullets: ["密码哈希、登录限流与安全 Cookie", "查看并撤销当前登录会话", "修改密码与退出所有设备"],
+    description: "查看当前账户的登录会话，修改密码，或在离开时退出所有设备。",
   },
 };
 

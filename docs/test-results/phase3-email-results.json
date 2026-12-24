@@ -1,0 +1,93 @@
+{
+  "startedAt": "2026-12-24T07:14:52.987Z",
+  "finishedAt": "2026-12-24T07:14:54.072Z",
+  "api": "http://127.0.0.1:3200",
+  "requiredApi": "http://127.0.0.1:3201",
+  "summary": {
+    "passed": 16,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "可选邮箱验证：配置 SMTP 后能力接口如实报告邮件可用",
+      "pass": true,
+      "detail": "{\"capabilities\":{\"emailVerificationRequired\":false,\"emailDeliveryAvailable\":true,\"passwordResetAvailable\":true}}"
+    },
+    {
+      "name": "配置 SMTP 时注册会真实发送验证邮件并自动登录",
+      "pass": true,
+      "detail": "{\"status\":201,\"verificationEmailSent\":true,\"requiresEmailVerification\":false}"
+    },
+    {
+      "name": "验证邮件包含有效的一次性令牌，且令牌只在 URL 片段中而不进入服务器访问日志",
+      "pass": true,
+      "detail": "http://127.0.0.1:5173/verify-email#token=<redacted>"
+    },
+    {
+      "name": "验证邮件来自配置的发件地址且正文含 24 小时有效期",
+      "pass": true,
+      "detail": "from=<no-reply@study-os.test>"
+    },
+    {
+      "name": "邮件验证令牌可把邮箱标记为已验证且不能重放",
+      "pass": true,
+      "detail": "{\"verify\":200,\"emailVerified\":true,\"replay\":400}"
+    },
+    {
+      "name": "已验证邮箱不会重复发送验证邮件",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"EMAIL_ALREADY_VERIFIED\"}"
+    },
+    {
+      "name": "找回密码对不存在的邮箱保持统一响应且不发送邮件",
+      "pass": true,
+      "detail": "{\"status\":202,\"accepted\":true,\"newMails\":0}"
+    },
+    {
+      "name": "已注册邮箱的找回密码请求被接受",
+      "pass": true,
+      "detail": "{\"status\":202,\"accepted\":true}"
+    },
+    {
+      "name": "重置邮件包含限时链接并使用 URL 片段承载令牌",
+      "pass": true,
+      "detail": "http://127.0.0.1:5173/reset-password#token=<redacted>"
+    },
+    {
+      "name": "重置密码仍需通过服务端一致性校验",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"VALIDATION_ERROR\"}"
+    },
+    {
+      "name": "邮件重置成功后令牌不能重放且旧登录会话全部失效",
+      "pass": true,
+      "detail": "{\"reset\":200,\"oldSession\":401,\"replay\":400}"
+    },
+    {
+      "name": "邮件重置后旧密码失效、新密码可登录",
+      "pass": true,
+      "detail": "{\"oldPassword\":401,\"newPassword\":200}"
+    },
+    {
+      "name": "强制邮箱验证模式下能力接口如实声明",
+      "pass": true,
+      "detail": "{\"capabilities\":{\"emailVerificationRequired\":true,\"emailDeliveryAvailable\":true,\"passwordResetAvailable\":true}}"
+    },
+    {
+      "name": "强制验证模式下注册先创建未验证账户且不自动登录",
+      "pass": true,
+      "detail": "{\"status\":201,\"requiresEmailVerification\":true,\"emailSent\":true}"
+    },
+    {
+      "name": "未验证邮箱在强制模式下不能登录",
+      "pass": true,
+      "detail": "{\"status\":403,\"code\":\"EMAIL_NOT_VERIFIED\"}"
+    },
+    {
+      "name": "完成邮件验证后可以在强制模式下登录",
+      "pass": true,
+      "detail": "{\"verified\":200,\"login\":200}"
+    }
+  ],
+  "fatalError": null
+}

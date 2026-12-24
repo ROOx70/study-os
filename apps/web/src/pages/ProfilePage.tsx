@@ -1,25 +1,33 @@
-import { CalendarDays, Camera, CircleAlert, Clock3, Link2, Target, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, Camera, Clock3, Link2, ShieldCheck, Target, Trash2, UserRound } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { usePreview, type PreviewProfile } from "../app/PreviewProvider";
+import { useAccount, type AccountProfile } from "../app/AccountProvider";
 import { useToast } from "../app/ToastProvider";
 import { AvatarCropDialog } from "../components/avatar/AvatarCropDialog";
 import { Avatar } from "../components/ui/Avatar";
 import { Button, buttonStyles } from "../components/ui/Button";
 import { Field, Input, Select, TextArea } from "../components/ui/Form";
+import { ApiError } from "../lib/api";
 import { TIMEZONE_OPTIONS, daysUntilExam, formatExamDate } from "../lib/date";
 
-type ProfileDraft = Omit<PreviewProfile, "avatarDataUrl">;
+type ProfileDraft = {
+  nickname: string;
+  bio: string;
+  goal: string;
+  examName: string;
+  examDate: string;
+  timezone: string;
+};
 type ProfileErrors = Partial<Record<keyof ProfileDraft, string>>;
 
-function toDraft(profile: PreviewProfile): ProfileDraft {
+function toDraft(profile: AccountProfile | undefined): ProfileDraft {
   return {
-    nickname: profile.nickname,
-    bio: profile.bio,
-    goal: profile.goal,
-    examName: profile.examName,
-    examDate: profile.examDate,
-    timezone: profile.timezone,
+    nickname: profile?.nickname ?? "",
+    bio: profile?.bio ?? "",
+    goal: profile?.goal ?? "",
+    examName: profile?.examName ?? "",
+    examDate: profile?.examDate ?? "",
+    timezone: profile?.timezone ?? "Asia/Shanghai",
   };
 }
 
@@ -35,15 +43,19 @@ function validateDraft(draft: ProfileDraft): ProfileErrors {
 }
 
 export function ProfilePage() {
-  const { profile, updateProfile } = usePreview();
+  const { account, updateProfile, uploadAvatar, removeAvatar, clearError } = useAccount();
   const { showToast } = useToast();
+  const profile = account?.profile;
   const [draft, setDraft] = useState<ProfileDraft>(() => toDraft(profile));
   const [errors, setErrors] = useState<ProfileErrors>({});
+  const [generalError, setGeneralError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
 
   const savedDraft = useMemo(() => toDraft(profile), [profile]);
+  if (!account || !profile) return null;
   const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
-  const displayName = profile.nickname.trim() || "预览学习者";
+  const displayName = profile.nickname.trim() || account.user.username;
   const daysLeft = profile.examDate ? daysUntilExam(profile.examDate, profile.timezone) : null;
 
   function setField<K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) {
@@ -51,10 +63,11 @@ export function ProfilePage() {
     setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = validateDraft(draft);
     setErrors(nextErrors);
+    setGeneralError("");
     if (Object.keys(nextErrors).length > 0) return;
     const cleaned: ProfileDraft = {
       nickname: draft.nickname.trim(),
@@ -64,9 +77,23 @@ export function ProfilePage() {
       examDate: draft.examDate,
       timezone: draft.timezone,
     };
-    updateProfile(cleaned);
-    setDraft(cleaned);
-    showToast("个人资料已保存到本机预览，尚未同步到服务器。", "success");
+    setSaving(true);
+    try {
+      await updateProfile(cleaned);
+      setDraft(cleaned);
+      showToast("个人资料已保存到你的账户。", "success");
+    } catch (error) {
+      if (error instanceof ApiError && error.fieldErrors) {
+        const serverErrors: ProfileErrors = {};
+        for (const field of ["nickname", "bio", "goal", "examName", "examDate", "timezone"] as const) {
+          if (error.fieldErrors[field]) serverErrors[field] = error.fieldErrors[field];
+        }
+        setErrors(serverErrors);
+      }
+      setGeneralError(clearError(error));
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -78,12 +105,12 @@ export function ProfilePage() {
             你的学习，从一个清楚的目标开始<span className="text-accent">。</span>
           </h1>
           <p className="mt-3 max-w-2xl text-[0.82rem] leading-7 text-muted">
-            写下正在准备的考试和想去的地方。考试日期只用于计算倒计时；头像、资料和偏好在此阶段仅保存在这台设备的浏览器中。
+            写下正在准备的考试和想去的地方。考试日期只用于计算倒计时；资料、头像与偏好会保存到你的个人账户，跨设备可用。
           </p>
         </div>
-        <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-clay/25 bg-clay-wash px-3 py-1.5 text-[0.67rem] text-clay">
-          <span className="size-1.5 rounded-full bg-highlight" aria-hidden="true" />
-          阶段 02 · 本机预览
+        <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-success/25 bg-success-wash px-3 py-1.5 text-[0.67rem] text-success">
+          <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+          已登录 · 账户已同步
         </span>
       </header>
 
@@ -93,7 +120,7 @@ export function ProfilePage() {
             <span className="absolute right-0 top-0 h-1.5 w-24 rounded-bl-[12px] bg-highlight" aria-hidden="true" />
             <p className="font-mono text-[0.57rem] uppercase tracking-[0.18em] text-muted">YOUR IDENTITY</p>
             <div className="mt-6 flex items-start gap-4 sm:gap-5">
-              <Avatar name={displayName} src={profile.avatarDataUrl} className="size-20 text-[2rem] sm:size-24 sm:text-[2.4rem]" />
+              <Avatar name={displayName} src={profile.avatarUrl} className="size-20 text-[2rem] sm:size-24 sm:text-[2.4rem]" />
               <div className="min-w-0 pt-1">
                 <h2 id="identity-heading" className="break-words font-serif text-[1.6rem] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[1.85rem]">
                   {displayName}
@@ -108,12 +135,16 @@ export function ProfilePage() {
                     <Camera className="size-3.5" aria-hidden="true" />
                     更换头像
                   </button>
-                  {profile.avatarDataUrl ? (
+                  {profile.avatarUrl ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        updateProfile({ avatarDataUrl: null });
-                        showToast("已恢复默认头像（仅本机预览）。", "info");
+                      onClick={async () => {
+                        try {
+                          await removeAvatar();
+                          showToast("已恢复默认头像。", "success");
+                        } catch (error) {
+                          showToast(clearError(error), "warning");
+                        }
                       }}
                       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.68rem] text-muted transition hover:bg-clay-wash hover:text-clay"
                     >
@@ -154,8 +185,8 @@ export function ProfilePage() {
             </div>
 
             <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-paper px-3.5 py-3 text-[0.69rem] leading-6 text-muted">
-              <CircleAlert className="mt-1 size-3.5 shrink-0 text-clay" aria-hidden="true" />
-              <span>这些内容只保存在当前浏览器的本地存储里。清除浏览器数据或换一台设备后不会保留；第三阶段接入真实账户同步。</span>
+              <ShieldCheck className="mt-1 size-3.5 shrink-0 text-success" aria-hidden="true" />
+              <span>资料、头像与偏好保存在你的 STUDY OS 账户中，只有登录后的你能查看和修改。头像文件通过鉴权接口读取。</span>
             </div>
           </section>
 
@@ -174,14 +205,14 @@ export function ProfilePage() {
           <div className="flex flex-col justify-between gap-2 border-b border-line px-5 py-5 sm:flex-row sm:items-center sm:px-7">
             <div>
               <h2 className="font-serif text-[1.35rem] font-semibold tracking-[-0.025em] text-ink">个人资料与学习目标</h2>
-              <p className="mt-1 text-[0.72rem] text-muted">修改后点击保存，页面会立即采用这份本机预览资料。</p>
+              <p className="mt-1 text-[0.72rem] text-muted">修改后点击保存，资料会保存到你的账户并同步到学习首页。</p>
             </div>
             <span
               className={`inline-flex w-fit items-center gap-2 rounded-full px-2.5 py-1 text-[0.64rem] ${dirty ? "bg-clay-wash text-clay" : "bg-success-wash text-success"}`}
               aria-live="polite"
             >
               <span className={`size-1.5 rounded-full ${dirty ? "bg-highlight" : "bg-success"}`} aria-hidden="true" />
-              {dirty ? "有未保存修改" : "已保存至本机"}
+              {dirty ? "有未保存修改" : "已保存至账户"}
             </span>
           </div>
 
@@ -192,7 +223,7 @@ export function ProfilePage() {
                 基础资料
               </legend>
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="昵称" htmlFor="profile-nickname" optional error={errors.nickname} hint="不计入用户名；留空时显示为“预览学习者”。">
+                <Field label="昵称" htmlFor="profile-nickname" optional error={errors.nickname} hint="不计入登录用户名；留空时显示为你的用户名。">
                   <Input
                     id="profile-nickname"
                     value={draft.nickname}
@@ -273,13 +304,20 @@ export function ProfilePage() {
               </div>
             </fieldset>
 
+            {generalError ? (
+              <p role="alert" className="rounded-[12px] border border-clay/25 bg-clay-wash px-4 py-3 text-[0.78rem] leading-6 text-clay">
+                {generalError}
+              </p>
+            ) : null}
+
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-              <Button type="submit" disabled={!dirty}>
-                保存资料预览
+              <Button type="submit" disabled={!dirty || saving}>
+                {saving ? "正在保存…" : "保存资料"}
               </Button>
               {dirty ? (
                 <Button
                   variant="ghost"
+                  disabled={saving}
                   onClick={() => {
                     setDraft(savedDraft);
                     setErrors({});
@@ -302,9 +340,10 @@ export function ProfilePage() {
       <AvatarCropDialog
         open={avatarOpen}
         onClose={() => setAvatarOpen(false)}
-        onSave={(dataUrl) => {
-          updateProfile({ avatarDataUrl: dataUrl });
-          showToast("头像预览已保存到本机，尚未上传到服务器。", "success");
+        onSave={async (dataUrl) => {
+          const blob = await (await fetch(dataUrl)).blob();
+          await uploadAvatar(blob, "avatar.webp");
+          showToast("头像已上传并保存到你的账户。", "success");
         }}
       />
     </div>

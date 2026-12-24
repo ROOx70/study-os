@@ -37,7 +37,7 @@ export function AvatarCropDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onSave: (dataUrl: string) => void;
+  onSave: (dataUrl: string) => void | Promise<void>;
 }) {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
@@ -103,7 +103,7 @@ export function AvatarCropDialog({
     setError("");
     try {
       const result = await cropToDataUrl(imageSrc, croppedAreaPixels);
-      onSave(result);
+      await onSave(result);
       onClose();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "头像裁剪失败，请重试。");
@@ -117,7 +117,7 @@ export function AvatarCropDialog({
       open={open}
       onClose={onClose}
       title="更换头像"
-      description="选择 JPG、PNG 或 WebP 图片并裁剪。本阶段只在浏览器中预览，不会上传到服务器。"
+      description="选择 JPG、PNG 或 WebP 图片并裁剪。保存时图片会在服务端再次校验、重编码并存入你的账户。"
       size="lg"
       footer={
         imageSrc ? (
@@ -131,12 +131,12 @@ export function AvatarCropDialog({
               取消
             </Button>
             <Button variant="primary" size="sm" onClick={handleSave} disabled={!croppedAreaPixels || processing}>
-              {processing ? "正在裁剪…" : "保存头像预览"}
+              {processing ? "正在保存头像…" : "保存头像"}
             </Button>
           </>
         ) : (
           <>
-            <span className="mr-auto hidden text-[0.7rem] text-muted sm:block">仅保存在此浏览器</span>
+            <span className="mr-auto hidden text-[0.7rem] text-muted sm:block">仅你自己可以查看</span>
             <Button variant="secondary" size="sm" onClick={onClose}>
               取消
             </Button>
@@ -220,7 +220,7 @@ export function AvatarCropDialog({
       ) : null}
 
       <p className="border-t border-line px-5 py-3.5 text-[0.69rem] leading-6 text-muted sm:px-6">
-        第三阶段接入后，这一步会改为服务端安全上传：校验真实文件格式、限制尺寸、重新编码并移除 EXIF，原始文件不会进入公开目录。
+        上传时会校验真实文件格式、限制尺寸，重新编码为 WebP 并移除 EXIF；原始文件不会进入公开目录，文件只通过鉴权接口提供给你本人。
       </p>
     </Modal>
   );

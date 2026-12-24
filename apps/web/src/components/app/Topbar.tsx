@@ -1,7 +1,8 @@
 import { Bell, Check, ChevronDown, LogOut, Search, Settings, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { usePreview } from "../../app/PreviewProvider";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAccount } from "../../app/AccountProvider";
+import { useToast } from "../../app/ToastProvider";
 import { getPageChrome } from "../../app/navigation";
 import { Avatar } from "../ui/Avatar";
 import { IconButton } from "../ui/Button";
@@ -9,13 +10,16 @@ import { EmptyStateArt } from "../Illustrations";
 
 export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
   const chrome = getPageChrome(pathname, search);
-  const { profile } = usePreview();
+  const { account, logout, clearError } = useAccount();
+  const profile = account?.profile;
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const displayName = profile.nickname.trim() || "预览学习者";
+  const displayName = profile?.nickname.trim() || account?.user.username || "学习者";
 
   useEffect(() => {
     setNotificationsOpen(false);
@@ -114,7 +118,7 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
             aria-expanded={userMenuOpen}
             aria-haspopup="true"
           >
-            <Avatar name={displayName} src={profile.avatarDataUrl} className="size-9 text-[0.82rem]" />
+            <Avatar name={displayName} src={profile?.avatarUrl} className="size-9 text-[0.82rem]" />
             <span className="hidden max-w-24 truncate text-[0.76rem] font-semibold text-ink xl:block">{displayName}</span>
             <ChevronDown className="hidden size-3.5 text-muted xl:block" aria-hidden="true" />
           </button>
@@ -125,10 +129,12 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
               className="paper-panel-raised pop-enter absolute right-0 top-12 z-50 w-[min(17.5rem,calc(100vw-2rem))] rounded-[18px] p-2.5"
             >
               <div className="flex items-center gap-3 px-2.5 py-2.5">
-                <Avatar name={displayName} src={profile.avatarDataUrl} className="size-10 text-[0.86rem]" />
+                <Avatar name={displayName} src={profile?.avatarUrl} className="size-10 text-[0.86rem]" />
                 <div className="min-w-0">
                   <p className="truncate text-[0.82rem] font-semibold text-ink">{displayName}</p>
-                  <p className="mt-0.5 text-[0.66rem] text-muted">界面预览 · 未登录真实账户</p>
+                  <p className="mt-0.5 truncate text-[0.66rem] text-muted">
+                    {account ? `@${account.user.username} · ${account.user.email}` : "未登录"}
+                  </p>
                 </div>
               </div>
               <div className="my-1.5 h-px bg-line" />
@@ -147,16 +153,25 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
                 系统设置
               </Link>
               <div className="my-1.5 h-px bg-line" />
-              <Link
-                to="/login"
-                className="flex items-center gap-3 rounded-[9px] px-2.5 py-2.5 text-[0.8rem] text-ink-soft transition hover:bg-ink/[0.055] hover:text-ink"
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await logout();
+                    showToast("已退出登录。", "success");
+                    navigate("/login", { replace: true });
+                  } catch (error) {
+                    showToast(clearError(error), "warning");
+                  }
+                }}
+                className="flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2.5 text-left text-[0.8rem] text-ink-soft transition hover:bg-ink/[0.055] hover:text-ink"
               >
                 <LogOut className="size-4" aria-hidden="true" />
-                离开界面预览
-              </Link>
+                退出登录
+              </button>
               <div className="mx-1 mt-2 flex items-center gap-2 rounded-[9px] bg-success-wash px-2.5 py-2 text-[0.66rem] leading-5 text-success">
                 <Check className="size-3.5 shrink-0" aria-hidden="true" />
-                当前没有登录，也没有保存云端数据
+                资料与设置会安全同步到你的账户
               </div>
             </div>
           ) : null}

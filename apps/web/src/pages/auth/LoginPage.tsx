@@ -1,19 +1,26 @@
 import { ArrowUpRight, CircleAlert, LockKeyhole, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { Button, buttonStyles } from "../../components/ui/Button";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAccount } from "../../app/AccountProvider";
+import { useToast } from "../../app/ToastProvider";
+import { Button } from "../../components/ui/Button";
 import { Checkbox, Field, Input, PasswordInput } from "../../components/ui/Form";
 
 type LoginErrors = Partial<Record<"identifier" | "password", string>>;
 
 export function LoginPage() {
+  const { login, clearError } = useAccount();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<LoginErrors>({});
   const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: LoginErrors = {};
     if (!identifier.trim()) next.identifier = "请输入用户名或邮箱。";
@@ -21,7 +28,19 @@ export function LoginPage() {
     setErrors(next);
     setNotice("");
     if (Object.keys(next).length > 0) return;
-    setNotice("账户服务将在第三阶段接入。本次没有登录或创建账户，输入内容也不会离开这个页面。");
+
+    setSubmitting(true);
+    try {
+      await login({ identifier: identifier.trim(), password, rememberMe: remember });
+      showToast("已登录，欢迎回来。", "success");
+      const from = (location.state as { from?: unknown } | null)?.from;
+      const destination = typeof from === "string" && from.startsWith("/app") ? from : "/app";
+      navigate(destination, { replace: true });
+    } catch (error) {
+      setNotice(clearError(error));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -38,7 +57,10 @@ export function LoginPage() {
             id="login-identifier"
             name="identifier"
             value={identifier}
-            onChange={(event) => setIdentifier(event.target.value)}
+            onChange={(event) => {
+              setIdentifier(event.target.value);
+              if (errors.identifier) setErrors((current) => ({ ...current, identifier: undefined }));
+            }}
             placeholder="输入用户名或邮箱"
             autoComplete="username"
             leadingIcon={<UserRound aria-hidden="true" />}
@@ -51,7 +73,10 @@ export function LoginPage() {
             id="login-password"
             name="password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+            }}
             placeholder="输入密码"
             autoComplete="current-password"
             leadingIcon={<LockKeyhole aria-hidden="true" />}
@@ -72,8 +97,7 @@ export function LoginPage() {
 
         {notice ? (
           <div
-            id="login-preview-notice"
-            role="status"
+            role="alert"
             data-testid="auth-notice"
             className="flex items-start gap-3 rounded-[12px] border border-clay/25 bg-clay-wash px-4 py-3.5 text-[0.78rem] leading-6 text-clay"
           >
@@ -82,23 +106,14 @@ export function LoginPage() {
           </div>
         ) : null}
 
-        <Button type="submit" size="lg" full>
-          登录学习空间
-          <ArrowUpRight className="size-4" aria-hidden="true" />
+        <Button type="submit" size="lg" full disabled={submitting}>
+          {submitting ? "正在登录…" : "登录学习空间"}
+          {!submitting ? <ArrowUpRight className="size-4" aria-hidden="true" /> : null}
         </Button>
       </form>
 
-      <div className="mt-5">
-        <Link to="/app" className={buttonStyles({ variant: "secondary", size: "md", full: true })}>
-          先进入界面预览
-          <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-muted">
-            无需登录
-          </span>
-        </Link>
-      </div>
-
       <p className="mt-7 border-t border-line pt-5 text-[0.72rem] leading-6 text-muted">
-        当前是阶段 02 的界面预览。提交不会登录或创建账户，也不会把输入发送到服务器。
+        登录状态保存在 HttpOnly 安全 Cookie 中，页面脚本无法读取。连续失败的登录尝试会被限流保护。
       </p>
     </section>
   );

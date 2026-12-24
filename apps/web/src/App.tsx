@@ -1,14 +1,14 @@
 import { RouterProvider } from "react-router-dom";
-import { PreviewProvider } from "./app/PreviewProvider";
+import { AccountProvider } from "./app/AccountProvider";
 import { ToastProvider } from "./app/ToastProvider";
 import { router } from "./app/router";
 
 export function App() {
   return (
-    <PreviewProvider>
+    <AccountProvider>
       <ToastProvider>
         <RouterProvider router={router} />
       </ToastProvider>
-    </PreviewProvider>
+    </AccountProvider>
   );
 }

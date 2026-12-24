@@ -46,6 +46,7 @@ export function AppShell() {
 
   useEffect(() => {
     setMoreOpen(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
   }, [pathname]);
 
   return (
@@ -59,16 +60,6 @@ export function AppShell() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((current) => !current)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenSearch={() => setSearchOpen(true)} />
-        <div className="border-b border-line bg-clay-wash/70 px-4 py-2 text-clay sm:px-7 xl:px-10">
-          <div className="mx-auto flex max-w-[1540px] flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="rounded-full border border-clay/25 px-2 py-0.5 font-mono text-[0.52rem] uppercase tracking-[0.14em]">
-              Phase 02
-            </span>
-            <p className="text-[0.68rem] leading-5 sm:text-[0.72rem]">
-              界面预览：账户与学习数据尚未接入。个人资料和设置只保存在此浏览器。
-            </p>
-          </div>
-        </div>
         <main id="main-content" className="app-main min-w-0 flex-1" tabIndex={-1}>
           <div className="mx-auto w-full max-w-[1540px]">
             <Suspense fallback={<BrandLoader label="正在翻到这一页…" />}>

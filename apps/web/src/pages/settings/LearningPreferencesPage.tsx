@@ -1,6 +1,6 @@
 import { BookOpen, Clock3 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
-import { SUBJECT_OPTIONS, usePreview, type SubjectValue } from "../../app/PreviewProvider";
+import { SUBJECT_OPTIONS, useAccount, type SubjectValue } from "../../app/AccountProvider";
 import { useToast } from "../../app/ToastProvider";
 import { Button } from "../../components/ui/Button";
 import { Field, Input, Select } from "../../components/ui/Form";
@@ -9,7 +9,7 @@ import { cn } from "../../lib/cn";
 const goalPresets = [30, 60, 90, 120];
 
 export function LearningPreferencesPage() {
-  const { preferences, updateLearning } = usePreview();
+  const { preferences, updateLearning, clearError } = useAccount();
   const { showToast } = useToast();
   const initial = useMemo(
     () => ({ defaultSubject: preferences.learning.defaultSubject, dailyGoalMinutes: preferences.learning.dailyGoalMinutes }),
@@ -18,19 +18,29 @@ export function LearningPreferencesPage() {
   const [defaultSubject, setDefaultSubject] = useState<SubjectValue>(initial.defaultSubject);
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(String(initial.dailyGoalMinutes || ""));
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const parsedGoal = dailyGoalMinutes.trim() === "" ? 0 : Number(dailyGoalMinutes);
   const dirty = defaultSubject !== initial.defaultSubject || (Number.isFinite(parsedGoal) ? parsedGoal : -1) !== initial.dailyGoalMinutes;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!Number.isFinite(parsedGoal) || !Number.isInteger(parsedGoal) || parsedGoal < 0 || parsedGoal > 720) {
       setError("每日学习目标请填写 0–720 之间的整数分钟；0 表示暂不设定。");
       return;
     }
     setError("");
-    updateLearning({ defaultSubject, dailyGoalMinutes: parsedGoal });
-    showToast("学习偏好已保存到本机预览，第三阶段接入账户同步。", "success");
+    setNotice("");
+    setSaving(true);
+    try {
+      await updateLearning({ defaultSubject, dailyGoalMinutes: parsedGoal });
+      showToast("学习偏好已保存到你的账户。", "success");
+    } catch (reason) {
+      setNotice(clearError(reason));
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -124,11 +134,17 @@ export function LearningPreferencesPage() {
         </div>
       </section>
 
+      {notice ? (
+        <p role="alert" className="rounded-[12px] border border-clay/25 bg-clay-wash px-4 py-3 text-[0.78rem] leading-6 text-clay">
+          {notice}
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        <Button type="submit" disabled={!dirty}>保存学习偏好</Button>
+        <Button type="submit" disabled={!dirty || saving}>{saving ? "正在保存…" : "保存学习偏好"}</Button>
         <span className="inline-flex items-center gap-2 text-[0.7rem] text-muted">
           <BookOpen className="size-3.5" aria-hidden="true" />
-          当前仅保存于本机浏览器，学习功能接入后生效
+          保存到你的账户，登录其他设备后也会跟随你
         </span>
       </div>
     </form>

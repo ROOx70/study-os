@@ -1,47 +1,61 @@
 # STUDY OS
 
-个人学习与升学备考空间。当前完成**第二阶段：品牌与前端基础**，等待用户验收后进入阶段 03。
+个人学习与升学备考空间。当前完成**阶段 03：真实账户、服务端会话与账户数据**，等待用户验收后进入阶段 04。
 
-## 当前可用内容
+设计基线：**暖纸白 × 松墨绿 × 赤陶橙；折页 S · 进度点**。参考 [设计基线](docs/design-system.md)。
 
-- 原创品牌标识、站点图标、加载动效与空状态图形
-- 设计令牌、基础表单与界面组件
-- 登录、注册和找回密码界面（仅前端校验，账户服务在第三阶段接入）
-- 桌面应用外壳、可折叠侧栏、移动端底部导航
-- 学习首页、个人资料、外观设置的本机预览
-- 移动端、浅色/深色主题、字号与页面密度切换
+## 当前可用
+
+- 原创品牌标识、网站图标、加载动效、空状态图形与完整响应式界面。
+- 真实注册、用户名/邮箱登录、记住登录、退出登录与登录守卫。
+- Argon2id 密码哈希、HttpOnly 会话 Cookie、服务端会话撤销、CSRF 校验、登录与注册限流。
+- 个人资料、头像（服务端校验、WebP 重编码与鉴权读取）、外观与学习偏好保存到账户。
+- 账户与安全：查看登录会话、撤销单个会话、退出所有设备、修改密码、邮箱验证状态。
+- 可配置 SMTP 邮箱验证与找回密码流程；**未配置 SMTP 时明确显示不可用，不伪造发送成功**。
+- 阶段 04–06 的功能入口采用诚实的阶段说明页，不提供假数据、假 AI 或假考试结果。
 
 ## 本地启动
 
-要求 Node.js 24 与 pnpm 11。
+要求：Node.js 24、pnpm 11、MySQL 8。详细步骤见 [本地开发与运行](docs/local-development.md)。
 
-```bash
-pnpm install
+```powershell
+# 终端 A：项目专用 MySQL（127.0.0.1:3307）
+& 'D:\mysql\MySQL\MySQL Server 8.0\bin\mysqld.exe' `
+  --defaults-file='D:\work\study-os\var\mysql-dev\my.ini' --console
+
+# 终端 B：API（127.0.0.1:3000）
+pnpm dev:api
+
+# 终端 C：前端（127.0.0.1:5173，/api 代理至 3000）
 pnpm dev
 ```
 
-默认地址：`http://127.0.0.1:5173`。
+生产配置模板见 [apps/api/.env.example](apps/api/.env.example)。`.env` 与 `var/` 中的本地凭据/数据库/上传目录不入库；首次在新机器启动需按本地开发文档初始化。
 
-```bash
+## 检查与构建
+
+```powershell
 pnpm typecheck
+pnpm typecheck:api
 pnpm build
-pnpm preview
-pnpm test:ui
+pnpm build:api
 ```
 
-## 当前阶段的真实边界
-
-- 所有账户、学习与 AI 数据服务尚未接入。页面不会伪造注册成功、登录成功、学习记录或成绩。
-- 个人资料、头像和外观偏好在本阶段仅保存在当前浏览器的 `localStorage`，并在界面中明确标识为预览。
-- 未接入模块会展示阶段说明页，不提供看似可用但实际无效的操作。
-- 没有连接任何服务器、数据库、邮件、AI、搜索或行情服务。
+验收脚本与测试环境前提见 [阶段 03 验收报告](docs/phase-3-report.md#2-验证结果) 与 [本地开发文档](docs/local-development.md)。原始结果归档在 [docs/test-results](docs/test-results)。
 
 ## 文档
 
+- [阶段 03 验收报告](docs/phase-3-report.md)
+- [API 参考](docs/api.md)
+- [本地开发与运行](docs/local-development.md)
 - [已确认决策](docs/decisions.md)
 - [设计基线](docs/design-system.md)
 - [产品与技术架构](docs/architecture.md)
-- [阶段 02 验收报告](docs/phase-2-report.md)
-- [阶段 02 浏览器测试结果](docs/test-results/phase2-browser-results.json)
+- [阶段 02 验收报告](docs/phase-2-report.md)（历史记录）
 
-当前阶段的结构与真实边界以验收报告为准。后续阶段会在保持本设计语言的前提下，把占位模块替换为真实功能。
+## 当前边界
+
+- 阶段 04 的科目、章节、知识点、题库导入、刷题、反馈引擎、错题本和模拟考试尚未实现。
+- 阶段 05 计划和统计、阶段 06 AI 与财经分析尚未实现。
+- 未进行正式服务器部署；第七阶段前不会修改既有线上站点、数据库或 Nginx。
+- 默认本地环境未配置真实 SMTP；邮箱验证/重置路径已用本地 SMTP 捕获服务验证，公网邮箱送达需在配置真实 SMTP 凭据后验收。

@@ -1,6 +1,6 @@
 import { LayoutGrid } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { usePreview } from "../../app/PreviewProvider";
+import { useAccount } from "../../app/AccountProvider";
 import { mobileTabItems, navGroups, primaryNav } from "../../app/navigation";
 import { cn } from "../../lib/cn";
 import { Avatar } from "../ui/Avatar";
@@ -8,8 +8,9 @@ import { Modal } from "../ui/Modal";
 
 export function MobileNav({ moreOpen, onOpenMore, onCloseMore }: { moreOpen: boolean; onOpenMore: () => void; onCloseMore: () => void }) {
   const { pathname } = useLocation();
-  const { profile } = usePreview();
-  const displayName = profile.nickname.trim() || "预览学习者";
+  const { account } = useAccount();
+  const profile = account?.profile;
+  const displayName = profile?.nickname.trim() || account?.user.username || "学习者";
   const isInMore = !mobileTabItems.some((item) => (item.to === "/app" ? pathname === "/app" : pathname.startsWith(item.to)));
 
   return (
@@ -76,10 +77,10 @@ export function MobileNav({ moreOpen, onOpenMore, onCloseMore }: { moreOpen: boo
             onClick={onCloseMore}
             className="mb-5 flex items-center gap-3 rounded-[16px] bg-success-wash px-3.5 py-3 text-ink transition hover:bg-success-wash/80"
           >
-            <Avatar name={displayName} src={profile.avatarDataUrl} className="size-11 text-[0.95rem]" />
+            <Avatar name={displayName} src={profile?.avatarUrl} className="size-11 text-[0.95rem]" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.86rem] font-semibold">{displayName}</span>
-              <span className="mt-0.5 block text-[0.68rem] text-muted">个人资料 · 仅本机预览</span>
+              <span className="mt-0.5 block text-[0.68rem] text-muted">个人资料 · 账户已登录</span>
             </span>
             <span className="text-[0.7rem] font-semibold text-success">查看</span>
           </Link>
@@ -110,7 +111,7 @@ export function MobileNav({ moreOpen, onOpenMore, onCloseMore }: { moreOpen: boo
             ))}
           </div>
           <p className="mt-6 border-t border-line pt-4 text-[0.7rem] leading-6 text-muted">
-            侧栏共有 {primaryNav.length} 个入口。你在本机的资料、头像和外观设置不会离开这个浏览器。
+            侧栏共有 {primaryNav.length} 个入口。资料、头像与偏好会保存在你的账户中，仅你本人可访问。
           </p>
         </div>
       </Modal>

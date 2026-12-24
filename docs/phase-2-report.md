@@ -2,7 +2,7 @@
 
 日期：2026-12-24
 范围：品牌与前端基础（登录注册界面、应用外壳、首页、个人资料、系统设置与响应式预览）
-结论：**实现完成，浏览器验收 51 / 51 通过；等待用户验收后进入阶段 03。**
+结论：**实现完成，浏览器验收 51 / 51 通过；用户已确认并进入阶段 03。本文件保留为历史记录。**
 
 ## 1. 本阶段已交付
 
@@ -56,7 +56,7 @@
 
 ## 3. 自动化与浏览器验收
 
-工具：TypeScript 6 类型检查、Vite 生产构建、真实 Microsoft Edge Headless（CDP 直接驱动）、自写验收脚本 [phase2-check.mjs](../tests/ui/phase2-check.mjs)。无 Playwright 等额外运行时依赖。
+工具：TypeScript 6 类型检查、Vite 生产构建、真实 Microsoft Edge Headless（CDP 直接驱动）、自写 CDP 验收脚本。阶段 03 已用升级后的 [phase3-check.mjs](../tests/ui/phase3-check.mjs) 取代阶段 02 的预览模式脚本；本报告保留当时的截图与测试结果。
 
 结果来源：[phase2-browser-results.json](test-results/phase2-browser-results.json)
 

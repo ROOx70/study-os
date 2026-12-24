@@ -1,6 +1,6 @@
 {
   "name": "study-os",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "STUDY OS — 个人学习与升学备考空间",
   "packageManager": "pnpm@11.28.5",
@@ -9,9 +9,14 @@
   },
   "scripts": {
     "dev": "pnpm --filter @study-os/web dev",
+    "dev:api": "pnpm --filter @study-os/api dev",
     "build": "pnpm --filter @study-os/web build",
+    "build:api": "pnpm --filter @study-os/api build",
     "preview": "pnpm --filter @study-os/web preview --host 127.0.0.1 --port 4173",
     "typecheck": "pnpm --filter @study-os/web typecheck",
-    "test:ui": "node tests/ui/phase2-check.mjs"
+    "typecheck:api": "pnpm --filter @study-os/api typecheck",
+    "test:ui": "node tests/ui/phase3-check.mjs",
+    "test:api": "node tests/api/phase3-check.mjs",
+    "test:api:email": "node tests/api/phase3-email-check.mjs"
   }
 }

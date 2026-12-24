@@ -64,7 +64,7 @@ export function UpcomingPage() {
             {meta.phaseLabel}。目前没有可操作的表单或虚假的成功状态。到那时，上面的每一项都会接入真实数据库、服务端规则和浏览器验收。
           </p>
           <div className="mt-5 rounded-[12px] bg-paper px-3.5 py-3 text-center text-[0.68rem] leading-6 text-muted">
-            阶段 02 只完成品牌、界面框架与本机预览。
+            阶段 03 已完成真实账户、资料、偏好与头像；其余模块继续按阶段接入。
           </div>
         </aside>
       </div>
