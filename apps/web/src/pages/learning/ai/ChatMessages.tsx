@@ -2,6 +2,7 @@ import { ArrowUpRight, Bot, LoaderCircle, Sparkles, UserRound } from "lucide-rea
 import type { AiCitation, AiMessage } from "../../../lib/ai-api";
 import { cn } from "../../../lib/cn";
 import { safeHttpUrl } from "./ai-shared";
+import { MarkdownContent } from "./MarkdownContent";
 
 export type ChatMessageItem = AiMessage & { localState?: "stopped" | "interrupted" };
 export type StreamPhase = "idle" | "waiting" | "streaming" | "stopping";
@@ -115,7 +116,11 @@ function MessageBubble({ message }: { message: ChatMessageItem }) {
               : "rounded-tl-[6px] border border-line bg-surface-raised text-ink",
           )}
         >
-          <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{message.content}</p>
+          {isUser ? (
+            <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{message.content}</p>
+          ) : (
+            <MarkdownContent text={message.content} />
+          )}
           {!isUser && message.citations.length > 0 ? (
             <CitationList citations={message.citations} />
           ) : null}
@@ -165,13 +170,11 @@ function StreamingBubble({
           ) : null}
         </div>
         <div className="max-w-full rounded-[18px] rounded-tl-[6px] border border-line bg-surface-raised px-3.5 py-2.5 text-[0.86rem] leading-7 text-ink">
-          <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
-            {text}
-            <span
-              aria-hidden="true"
-              className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.16em] animate-pulse rounded-full bg-accent"
-            />
-          </p>
+          <MarkdownContent text={text} />
+          <span
+            aria-hidden="true"
+            className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.16em] animate-pulse rounded-full bg-accent"
+          />
           {citations.length > 0 ? <CitationList citations={citations} /> : null}
           <p
             role="status"

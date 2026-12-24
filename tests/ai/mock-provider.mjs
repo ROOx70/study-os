@@ -29,7 +29,36 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", "Connection": "keep-alive" });
       res.on("close", () => { if (!res.writableEnded) stats.abortedRequests += 1; });
       const slow = body.model === "study-test-slow";
-      const chunks = ["模拟", "回答：", String(lastChat.lastUser || "").slice(0, 80), " [1]"];
+      const markdownAnswer = [
+        "## 计算机网络基础速览",
+        "",
+        "> 下面是 **重点对比**，包含 *斜体*、~~删除线~~、`inline code` 与 [MDN 文档](https://developer.mozilla.org/)。",
+        "",
+        "### 协议对比",
+        "",
+        "| 层级 | 代表协议 | 主要作用 |",
+        "| :--- | :---: | ---: |",
+        "| 应用层 | **HTTP / DNS** | 提供网页与域名解析 |",
+        "| 传输层 | `TCP` / UDP | 端到端通信 |",
+        "| 网络层 | IP | 寻址与路由 |",
+        "",
+        "1. **先看层次**：按 OSI 或 TCP/IP 模型理解。",
+        "2. 再看协议：",
+        "   - 应用层：HTTP、DNS",
+        "   - 传输层：TCP、UDP",
+        "",
+        "```ts",
+        "const ok = 1 < 2;",
+        "console.log(ok);",
+        "```",
+        "",
+        "---",
+        "",
+        "结尾：纯文本 `<script>alert(1)</script>` 不应被当作 HTML 执行。",
+      ].join("\n");
+      const chunks = lastChat.lastUser.includes("【Markdown回归】")
+        ? Array.from({ length: Math.ceil(markdownAnswer.length / 26) }, (_, index) => markdownAnswer.slice(index * 26, (index + 1) * 26))
+        : ["模拟", "回答：", String(lastChat.lastUser || "").slice(0, 80), " [1]"];
       for (let index = 0; index < chunks.length; index += 1) {
         if (res.destroyed) return;
         res.write(`data: ${JSON.stringify({ id: "mock-chat", object: "chat.completion.chunk", model: body.model, choices: [{ index: 0, delta: { content: chunks[index] }, finish_reason: null }] })}\n\n`);

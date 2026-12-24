@@ -157,6 +157,48 @@ async function main() {
     check("浏览器和接口响应中未出现密钥回显", !(await bodyText()).includes(provider.apiKey));
     await shot("ui-ai-client-chat.png");
 
+    // A second message exercises streaming Markdown: GFM table, emphasis, links,
+    // lists, fenced code and raw HTML-like text that must remain inert.
+    await evalJs(cdp, `(() => { const el=document.querySelector('[data-testid=ai-chat-input]'); if(!el) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'【Markdown回归】请用表格、列表和代码展示网络协议对比'); el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+    await sleep(250);
+    check("发送 Markdown 回归消息", await evalJs(cdp, "(() => { const b=document.querySelector('[data-testid=ai-send-button]'); if(!b || b.disabled) return false; b.click(); return true; })()"));
+    await wait(async () => (await evalJs(cdp, "document.querySelectorAll('[data-testid=ai-assistant-message]').length")) >= 2 && !(await evalJs(cdp, "Boolean(document.querySelector('[data-testid=ai-streaming-message]'))")), 25000);
+    const markdown = await evalJs(cdp, `(() => {
+      const messages=[...document.querySelectorAll('[data-testid="ai-assistant-message"]')];
+      const message=messages[messages.length-1];
+      const md=message.querySelector('[data-testid="ai-markdown"]');
+      return {
+        text: message.innerText,
+        tableCount: md.querySelectorAll('[data-testid="ai-markdown-table"]').length,
+        rows: [...md.querySelectorAll('table tr')].map((tr)=>[...tr.children].map((cell)=>cell.innerText.trim())),
+        strong: [...md.querySelectorAll('strong')].map((node)=>node.innerText),
+        em: [...md.querySelectorAll('em')].map((node)=>node.innerText),
+        del: [...md.querySelectorAll('del')].map((node)=>node.innerText),
+        inlineCode: [...md.querySelectorAll('code')].map((node)=>node.innerText),
+        pre: md.querySelector('pre')?.innerText || '',
+        headings: [...md.querySelectorAll('[role="heading"]')].map((node)=>({level:node.getAttribute('aria-level'), text:node.innerText})),
+        blockquote: md.querySelector('blockquote')?.innerText || '',
+        listItems: md.querySelectorAll('li').length,
+        hr: md.querySelectorAll('hr').length,
+        links: [...md.querySelectorAll('a')].map((a)=>({text:a.innerText, href:a.href, target:a.target, rel:a.rel})),
+        scripts: md.querySelectorAll('script').length,
+      };
+    })()`);
+    check("AI 回答中的 Markdown 表格渲染为真实表格", markdown.tableCount === 1 && markdown.rows.length === 4 && markdown.rows[0].join("|") === "层级|代表协议|主要作用" && markdown.rows[1].join("|") === "应用层|HTTP / DNS|提供网页与域名解析" && markdown.rows[3].join("|") === "网络层|IP|寻址与路由", JSON.stringify(markdown.rows));
+    check("加粗、斜体、删除线与行内代码样式生效且星号不再裸露", markdown.strong.includes("重点对比") && markdown.strong.includes("HTTP / DNS") && markdown.em.includes("斜体") && markdown.del.includes("删除线") && markdown.inlineCode.includes("inline code") && !markdown.text.includes("**") && !markdown.text.includes("~~"), JSON.stringify({ strong: markdown.strong, em: markdown.em, del: markdown.del }));
+    check("标题、引用、嵌套列表、分隔线与围栏代码块正确渲染", markdown.headings.some((h) => h.level === "2" && h.text === "计算机网络基础速览") && markdown.headings.some((h) => h.level === "3" && h.text === "协议对比") && markdown.blockquote.includes("重点对比") && markdown.listItems === 4 && markdown.hr === 1 && markdown.pre.includes("const ok = 1 < 2;") && markdown.inlineCode.includes("TCP"));
+    check("Markdown 链接安全地打开外部文档", markdown.links.some((link) => link.text === "MDN 文档" && link.href === "https://developer.mozilla.org/" && link.target === "_blank" && link.rel.includes("noopener")));
+    check("模型输出中的 HTML 只作为文本显示不会执行", markdown.scripts === 0 && markdown.text.includes("<script>alert(1)</script>"));
+    check("Markdown 原始管道符、分隔行和代码围栏不出现在渲染文本中", !markdown.text.includes("| :---") && !markdown.text.includes("| 层级") && !markdown.text.includes("\`\`\`"));
+    await shot("ui-ai-markdown.png");
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await go("/app/ai");
+    await wait(async () => (await evalJs(cdp, "document.querySelectorAll('[data-testid=\"ai-markdown-table\"]').length")) >= 1 && (await bodyText()).includes("计算机网络基础速览"));
+    const mobileMarkdown = await evalJs(cdp, `(() => { const table=document.querySelector('[data-testid="ai-markdown-table"]'); const wrap=table?.parentElement; return { docWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, wrapperScroll: wrap?.scrollWidth || 0, wrapperClient: wrap?.clientWidth || 0 }; })()`);
+    check("移动端 Markdown 表格在气泡内横向滚动且页面不溢出", mobileMarkdown.docWidth <= mobileMarkdown.innerWidth + 1 && mobileMarkdown.wrapperScroll >= mobileMarkdown.wrapperClient, JSON.stringify(mobileMarkdown));
+    await shot("ui-ai-markdown-mobile.png");
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+
     await go("/app/settings/ai");
     await wait(async () => (await bodyText()).includes("当前浏览器已保存模型配置"));
     check("刷新后本地配置仍可读取并可清除", await clickButton("清除配置"));
@@ -170,7 +212,7 @@ async function main() {
     check("清除后 AI 页恢复如实显示不可用", !(await bodyText()).includes("含浏览器本地模型") && (await bodyText()).includes("配置我的模型 API"));
 
     check("浏览器没有未捕获 JS 异常或 console.error", errors.length === 0, errors.join("\n").slice(0, 1000));
-    fs.writeFileSync(path.join(ART, "ai-client-settings-ui-smoke.json"), JSON.stringify({ passed, checks, errors, screenshots: ["ui-ai-settings-empty.png", "ui-ai-settings-saved.png", "ui-ai-client-chat.png"] }, null, 2));
+    fs.writeFileSync(path.join(ART, "ai-client-settings-ui-smoke.json"), JSON.stringify({ passed, checks, errors, screenshots: ["ui-ai-settings-empty.png", "ui-ai-settings-saved.png", "ui-ai-client-chat.png", "ui-ai-markdown.png", "ui-ai-markdown-mobile.png"] }, null, 2));
   } finally {
     try { ws?.close(); } catch {}
     edge.kill();
