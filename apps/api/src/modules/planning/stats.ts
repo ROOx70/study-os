@@ -14,7 +14,7 @@ function dayKey(date: Date, timeZone: string) {
 }
 const pct = (correct: number, total: number) => (total > 0 ? Math.round((correct / total) * 1000) / 10 : null);
 
-async function computeOverview(userId: string, days: number) {
+export async function computeOverview(userId: string, days: number) {
   const [profile, preferences, records, practiceRecords, exams, wrongEntries, subjects, questionCounts] = await Promise.all([
     prisma.userProfile.findUnique({ where: { userId } }),
     prisma.userPreferences.findUnique({ where: { userId } }),

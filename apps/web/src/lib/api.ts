@@ -154,6 +154,10 @@ async function ensureCsrfToken(): Promise<string> {
   return csrfToken ?? fetchCsrfToken();
 }
 
+export async function getCsrfToken(): Promise<string> {
+  return ensureCsrfToken();
+}
+
 type RequestOptions = {
   method?: string;
   body?: unknown;

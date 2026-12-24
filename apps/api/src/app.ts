@@ -12,6 +12,7 @@ import { feedbackRouter } from "./modules/feedback/routes";
 import { examsRouter } from "./modules/exams/service";
 import { plansRouter, recordsRouter, tasksRouter, timerRouter } from "./modules/planning/plans";
 import { statsRouter } from "./modules/planning/stats";
+import { aiRouter } from "./modules/ai/routes";
 import { contentRouter } from "./modules/learning/content";
 import { questionsRouter } from "./modules/learning/questions";
 import { practiceRouter } from "./modules/learning/practice";
@@ -65,6 +66,7 @@ app.use("/api/v1/tasks", tasksRouter);
 app.use("/api/v1/timer", timerRouter);
 app.use("/api/v1/study-records", recordsRouter);
 app.use("/api/v1/stats", statsRouter);
+app.use("/api/v1/ai", aiRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

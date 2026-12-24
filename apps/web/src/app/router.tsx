@@ -33,6 +33,7 @@ const ExamSessionPage = lazy(() => import("../pages/learning/exams").then((modul
 const ExamReportPage = lazy(() => import("../pages/learning/exams").then((module) => ({ default: module.ExamReportPage })));
 const PlanPage = lazy(() => import("../pages/learning/plan").then((module) => ({ default: module.PlanPage })));
 const StatsPage = lazy(() => import("../pages/learning/stats").then((module) => ({ default: module.StatsPage })));
+const AIPage = lazy(() => import("../pages/learning/ai").then((module) => ({ default: module.AIPage })));
 
 export const router = createBrowserRouter([
   {
@@ -83,6 +84,7 @@ export const router = createBrowserRouter([
           { path: "exams/sessions/:sessionId/report", element: <ExamReportPage /> },
           { path: "plan", element: <PlanPage /> },
           { path: "stats", element: <StatsPage /> },
+          { path: "ai", element: <AIPage /> },
           {
             path: "settings",
             element: <SettingsLayout />,

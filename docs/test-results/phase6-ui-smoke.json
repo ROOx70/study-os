@@ -1,0 +1,13 @@
+{
+  "passed": 15,
+  "checks": 15,
+  "routes": [
+    "/app/ai"
+  ],
+  "screenshots": [
+    "ai-chat.png",
+    "ai-analysis.png",
+    "ai-mobile.png"
+  ],
+  "errors": []
+}

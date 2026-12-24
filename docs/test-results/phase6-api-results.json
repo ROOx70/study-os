@@ -1,0 +1,136 @@
+{
+  "startedAt": "2026-12-24T08:19:14.054Z",
+  "finishedAt": "2026-12-24T08:19:15.850Z",
+  "summary": {
+    "passed": 25,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "配置多模型后能力接口返回可用模型与原厂类型",
+      "pass": true,
+      "detail": "models=3"
+    },
+    {
+      "name": "能力接口不泄露 API Key、baseURL 或内部配置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "学习分析基于真实练习、错题、计时与考试数据",
+      "pass": true,
+      "detail": "{\"totalStudySeconds\":18,\"todayStudySeconds\":18,\"practiceTotal\":9,\"accuracy\":88.9,\"examSubmitted\":2,\"averageExamPercent\":37.5,\"dueWrongCount\":1,\"masteredWrongCount\":1,\"streakDays\":1,\"dailyGoalMinutes\":0}"
+    },
+    {
+      "name": "学习分析提供优势、需关注与学习习惯且有真实路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "创建对话并校验所选模型",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "对话可重命名、列表包含且超长标题被拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "新对话没有伪造消息",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "OpenAI 兼容模型通过 SSE 分块流式返回",
+      "pass": true,
+      "detail": "模拟回答：请解释一下光合作用。 [1]"
+    },
+    {
+      "name": "流结束事件包含消息标识、用量与真实回显",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "流式回答保存到对话历史且角色顺序正确",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "模型请求经服务端携带系统提示与学习概况，密钥只在服务端",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "用量记录真实写入 ai_usage_records",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "同一对话的后续消息携带历史上下文并持续保存",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "联网搜索真实调用搜索服务并返回可点击来源",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "检索资料进入模型上下文，回答与历史保存引用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "搜索工具运行记录包含查询、状态与结果数",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Anthropic 协议适配器独立工作并支持流式与用量",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "空消息与未知模型被服务端拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "客户端停止后服务端中止上游流且 API 仍可用",
+      "pass": true,
+      "detail": "aborted 1->2"
+    },
+    {
+      "name": "另一账户不能读取、发消息或删除对话",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "没有真实学习数据的账户不会得到编造的优势结论",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "删除对话同时移除消息与工具记录",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未配置模型时如实报告不可用并拒绝新建对话，但学习分析仍可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未配置搜索时禁用搜索但不影响普通 AI 对话",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "退出所有设备后 AI 接口要求重新登录",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "fatalError": null
+}
