@@ -1,11 +1,24 @@
-import { ArrowRight, ArrowUpRight, ListChecks, NotebookPen, Timer } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Circle,
+  CircleCheck,
+  Clock3,
+  ListChecks,
+  NotebookPen,
+  RefreshCw,
+  Timer,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAccount, SUBJECT_OPTIONS } from "../app/AccountProvider";
 import { EmptyStateArt } from "../components/Illustrations";
 import { LogoMark } from "../components/Brand";
-import { buttonStyles } from "../components/ui/Button";
+import { Button, buttonStyles } from "../components/ui/Button";
 import { cn } from "../lib/cn";
-import { daysUntilExam, formatExamDate, formatTodayKicker, getGreeting, getTodayParts } from "../lib/date";
+import { daysUntilExam, formatExamDate, formatTodayKicker, getGreeting, getTodayParts, pad2 } from "../lib/date";
+import { getTimer, listTasks, planErrorMessage, type ActiveTimer, type StudyTask } from "../lib/planning-api";
+import { computeTimerElapsed, formatHms, timerOffsetMs } from "./learning/plan/timer-utils";
 
 const weekDays = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -17,11 +30,13 @@ export function HomePage() {
   const profile = account.profile;
   const now = new Date();
   const today = formatTodayKicker(profile.timezone, now);
-  const dayNumber = getTodayParts(profile.timezone, now).day;
+  const todayParts = getTodayParts(profile.timezone, now);
+  const dayNumber = todayParts.day;
   const greeting = getGreeting(profile.timezone, now);
   const displayName = profile.nickname.trim();
   const daysLeft = profile.examDate ? daysUntilExam(profile.examDate, profile.timezone, now) : null;
   const todayWeekday = today.weekday.slice(-1);
+  const todayDate = `${todayParts.year}-${pad2(todayParts.month)}-${pad2(todayParts.day)}`;
 
   return (
     <div className="page-stack page-enter">
@@ -51,7 +66,7 @@ export function HomePage() {
 
       <div className="grid gap-6 xl:grid-cols-12 xl:gap-7">
         <div className="flex min-w-0 flex-col gap-6 xl:col-span-8 xl:gap-8">
-          <TodayPlanPanel />
+          <TodayPlanPanel todayDate={todayDate} />
           <QuickStart />
           <SubjectTemplateStrip />
         </div>
@@ -112,41 +127,243 @@ export function HomePage() {
   );
 }
 
-function TodayPlanPanel() {
+const HOME_TASK_STATUS_LABELS: Record<StudyTask["status"], string> = {
+  todo: "待办",
+  in_progress: "进行中",
+  completed: "已完成",
+};
+
+const HOME_STATUS_ORDER: Record<StudyTask["status"], number> = {
+  in_progress: 0,
+  todo: 1,
+  completed: 2,
+};
+
+function homeSubjectDotClass(color: string): string {
+  if (color === "clay") return "bg-clay";
+  if (color === "pine") return "bg-success";
+  if (color === "ochre") return "bg-highlight";
+  if (color === "slate") return "bg-muted";
+  return "bg-line-strong";
+}
+
+function TodayPlanPanel({ todayDate }: { todayDate: string }) {
+  const [tasks, setTasks] = useState<StudyTask[] | null>(null);
+  const [active, setActive] = useState<ActiveTimer | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [offsetMs, setOffsetMs] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    // A timer failure should not hide real tasks (and vice versa); the timer
+    // summary is simply omitted when its state cannot be read.
+    Promise.all([listTasks({ from: todayDate, to: todayDate }), getTimer().catch(() => null)])
+      .then(([taskList, timerState]) => {
+        if (cancelled) return;
+        const localNow = Date.now();
+        const nextActive = timerState?.active ?? null;
+        setTasks(taskList);
+        setActive(nextActive);
+        setNowMs(localNow);
+        setOffsetMs(nextActive ? timerOffsetMs(nextActive.serverNow, localNow) : 0);
+        setLoading(false);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setError(planErrorMessage(cause, "今日任务暂时没有加载出来，请稍后再试。"));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [todayDate, reloadKey]);
+
+  useEffect(() => {
+    if (active?.status !== "running") return;
+    const interval = window.setInterval(() => setNowMs(Date.now()), 250);
+    return () => window.clearInterval(interval);
+  }, [active?.id, active?.status, active?.elapsedSeconds, offsetMs]);
+
+  const taskList = tasks ?? [];
+  const hasTasks = taskList.length > 0;
+  const completedCount = taskList.filter((task) => task.status === "completed").length;
+  const previewTasks = [...taskList]
+    .sort((a, b) => {
+      const byStatus = HOME_STATUS_ORDER[a.status] - HOME_STATUS_ORDER[b.status];
+      if (byStatus !== 0) return byStatus;
+      return (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
+    })
+    .slice(0, 3);
+  const elapsedSeconds = active ? computeTimerElapsed(active, offsetMs, nowMs) : 0;
+  const timerSummary = active
+    ? `${active.status === "running" ? "专注计时中" : "计时已暂停"} · ${formatHms(elapsedSeconds)}`
+    : null;
+  const completionSummary = hasTasks ? `今日任务 ${completedCount} / ${taskList.length} 已完成` : "";
+  const showEmptyArt = !loading && !error && tasks !== null && tasks.length === 0;
+
   return (
     <section className="paper-panel relative overflow-hidden rounded-[26px]" aria-labelledby="today-plan-heading">
       <span className="absolute left-0 top-7 h-16 w-[3px] rounded-r-full bg-highlight" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-10 -top-12 size-48 rounded-full border border-line/60" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-3 -top-4 size-28 rounded-full border border-line/50" aria-hidden="true" />
-      <div className="density-pad relative grid gap-5 p-6 sm:p-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(14rem,0.85fr)] xl:items-center xl:gap-8 xl:p-9">
-        <div>
+      <div
+        className={cn(
+          "density-pad relative grid gap-5 p-6 sm:p-8",
+          showEmptyArt && "xl:grid-cols-[minmax(0,1.15fr)_minmax(14rem,0.85fr)] xl:items-center xl:gap-8 xl:p-9",
+        )}
+      >
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="font-mono text-[0.58rem] tracking-[0.18em] text-accent">01 / TODAY</span>
             <span className="h-3 w-px bg-line-strong" aria-hidden="true" />
             <span className="rounded-full border border-line px-2.5 py-1 text-[0.64rem] text-muted">今日任务</span>
-            <span className="rounded-full bg-clay-wash px-2.5 py-1 text-[0.62rem] text-clay">阶段 05 接入</span>
+            {hasTasks ? (
+              <span className="rounded-full bg-success-wash px-2.5 py-1 text-[0.62rem] text-success">
+                已安排 {taskList.length} 项
+              </span>
+            ) : (
+              <span className="rounded-full bg-clay-wash px-2.5 py-1 text-[0.62rem] text-clay">学习计划</span>
+            )}
           </div>
           <h2 id="today-plan-heading" className="mt-5 font-serif text-[clamp(1.8rem,2.5vw,2.5rem)] font-semibold leading-[1.25] tracking-[-0.035em] text-ink">
             今天要做什么<span className="text-accent">？</span>
           </h2>
-          <p className="mt-3 max-w-[32rem] text-[0.83rem] leading-7 text-ink-soft">
-            今天还没有安排。学习计划接入后，这里会先放当天最重要的任务，而不是一串让人焦虑的数字。
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            <Link to="/app/plan" className={buttonStyles({ variant: "primary", size: "md" })}>
-              看看学习计划
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </Link>
-            <Link to="/app/profile" className={buttonStyles({ variant: "ghost", size: "md" })}>
-              设置考试目标
-            </Link>
-          </div>
-          <p className="mt-5 flex items-center gap-2 text-[0.68rem] text-muted">
-            <span className="size-1.5 rounded-full border border-line-strong" aria-hidden="true" />
-            当前没有虚构的任务、时长或完成率
-          </p>
+
+          {loading && tasks === null ? (
+            <p className="mt-3 max-w-[32rem] text-[0.83rem] leading-7 text-ink-soft" aria-busy="true">
+              正在读取今日安排…
+            </p>
+          ) : error ? (
+            <>
+              <p role="alert" className="mt-3 max-w-[32rem] break-words text-[0.83rem] leading-7 text-ink-soft">
+                今日任务暂时没有加载出来：{error}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <Button variant="secondary" size="md" onClick={() => setReloadKey((key) => key + 1)}>
+                  <RefreshCw className="size-4" aria-hidden="true" />
+                  重新加载
+                </Button>
+                <Link to="/app/plan" className={buttonStyles({ variant: "primary", size: "md" })}>
+                  打开学习计划
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </>
+          ) : hasTasks ? (
+            <>
+              <p className="mt-3 max-w-[32rem] text-[0.83rem] leading-7 text-ink-soft">
+                {completedCount === taskList.length
+                  ? "今天的任务已经全部完成，给自己留一点肯定。"
+                  : "今天安排好的任务都在这里。挑一件最重要的，先开始。"}
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {timerSummary ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[0.72rem] font-medium text-ink-soft">
+                    <Clock3 className="size-3.5 text-accent" aria-hidden="true" />
+                    <span className="font-mono tabular-nums">{timerSummary}</span>
+                  </span>
+                ) : null}
+                <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[0.72rem] text-ink-soft">
+                  <ListChecks className="size-3.5 text-success" aria-hidden="true" />
+                  {completionSummary}
+                </span>
+              </div>
+
+              <ul className="mt-5 flex flex-col gap-2.5" aria-label="今日任务">
+                {previewTasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className="flex min-w-0 items-start gap-3 rounded-[14px] border border-line bg-surface-raised px-3.5 py-3"
+                  >
+                    {task.status === "completed" ? (
+                      <CircleCheck className="mt-0.5 size-[1.1rem] shrink-0 text-success" aria-hidden="true" />
+                    ) : task.status === "in_progress" ? (
+                      <Clock3 className="mt-0.5 size-[1.1rem] shrink-0 text-accent" aria-hidden="true" />
+                    ) : (
+                      <Circle className="mt-0.5 size-[1.1rem] shrink-0 text-muted/70" aria-hidden="true" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cn(
+                          "break-words text-[0.86rem] font-semibold leading-6 text-ink",
+                          task.status === "completed" && "text-muted line-through decoration-line-strong",
+                        )}
+                      >
+                        {task.title}
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.67rem] text-muted">
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            task.status === "completed"
+                              ? "text-success"
+                              : task.status === "in_progress"
+                                ? "text-accent"
+                                : "text-muted",
+                          )}
+                        >
+                          {HOME_TASK_STATUS_LABELS[task.status]}
+                        </span>
+                        {task.subject ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={cn("size-1.5 rounded-full", homeSubjectDotClass(task.subject.color))}
+                              aria-hidden="true"
+                            />
+                            {task.subject.name}
+                          </span>
+                        ) : (
+                          <span>未关联科目</span>
+                        )}
+                        {task.plan ? <span className="truncate">· {task.plan.title}</span> : null}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <Link to="/app/plan" className={buttonStyles({ variant: "primary", size: "md" })}>
+                  {taskList.length > 3 ? `查看全部 ${taskList.length} 项任务` : "打开学习计划"}
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+                <Link to="/app/profile" className={buttonStyles({ variant: "ghost", size: "md" })}>
+                  设置考试目标
+                </Link>
+              </div>
+              <p className="mt-5 flex items-center gap-2 text-[0.68rem] text-muted">
+                <span className="size-1.5 rounded-full border border-line-strong" aria-hidden="true" />
+                任务与计时均来自你的真实学习记录
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 max-w-[32rem] text-[0.83rem] leading-7 text-ink-soft">
+                今天还没有安排。打开学习计划，把今天最重要的任务放进来，完成情况与专注时长都会如实记在这里。
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <Link to="/app/plan" className={buttonStyles({ variant: "primary", size: "md" })}>
+                  看看学习计划
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+                <Link to="/app/profile" className={buttonStyles({ variant: "ghost", size: "md" })}>
+                  设置考试目标
+                </Link>
+              </div>
+              <p className="mt-5 flex items-center gap-2 text-[0.68rem] text-muted">
+                <span className="size-1.5 rounded-full border border-line-strong" aria-hidden="true" />
+                当前没有虚构的任务、时长或完成率
+              </p>
+            </>
+          )}
         </div>
-        <EmptyStateArt className="mx-auto hidden h-auto w-full max-w-[18rem] xl:block" />
+        {showEmptyArt ? <EmptyStateArt className="mx-auto hidden h-auto w-full max-w-[18rem] xl:block" /> : null}
       </div>
     </section>
   );

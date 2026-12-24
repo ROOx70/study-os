@@ -1,0 +1,15 @@
+{
+  "passed": 12,
+  "checks": 12,
+  "routes": [
+    "/app/plan",
+    "/app/stats"
+  ],
+  "screenshots": [
+    "plan.png",
+    "stats.png",
+    "plan-mobile.png",
+    "stats-mobile.png"
+  ],
+  "errors": []
+}

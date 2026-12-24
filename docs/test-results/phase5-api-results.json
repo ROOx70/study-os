@@ -1,0 +1,151 @@
+{
+  "startedAt": "2026-12-24T08:12:54.973Z",
+  "finishedAt": "2026-12-24T08:13:00.044Z",
+  "summary": {
+    "passed": 28,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "使用阶段 04 验收账户登录",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可读取真实学习计划列表",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "创建学习计划并拒绝结束早于开始",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可编辑学习计划且只更新传入字段",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可删除空学习计划",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "创建任务并关联计划、科目、优先级和计划时长",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可按日期范围读取今日任务并返回关联信息",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "学习计时启动并自动将待办任务推进为进行中",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "已有进行中计时时拒绝再开一个计时",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "暂停计时会累计已运行秒数",
+      "pass": true,
+      "detail": "accumulated=1"
+    },
+    {
+      "name": "暂停期间显示秒数保持不变",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复计时重新进入运行状态",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "停止计时生成真实学习记录并保留累计时长",
+      "pass": true,
+      "detail": "seconds=2"
+    },
+    {
+      "name": "计时开始会把关联任务标记为进行中，停止不伪造完成",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "任务状态与计时事件写入 study_task_events",
+      "pass": true,
+      "detail": "events=3"
+    },
+    {
+      "name": "完成任务记录完成时间，并拒绝为已完成任务开启新计时",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "只改任务状态不会清空描述、计划时长、优先级与关联",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "不关联任务也可按科目进行真实计时",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可读取已完成的学习记录（不含进行中）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "统计概览汇总练习、错题、计时数据与数据库真实值一致",
+      "pass": true,
+      "detail": "practice=9/9 wrong=2/2 study=18/18"
+    },
+    {
+      "name": "每日趋势按账户时区聚合真实日期",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "科目维度与题型维度来自真实记录",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "统计天数参数非法时返回 400",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "复习建议基于真实数据生成且每个都有可执行入口",
+      "pass": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "同日学习不足可生成今日目标建议",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "另一账户看不到且不能修改任务/计划，统计只含自己的数据",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "可删除自己的任务",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "退出所有设备后计划与统计接口均要求重新登录",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "fatalError": null
+}

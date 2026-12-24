@@ -1,6 +1,6 @@
 {
   "name": "study-os",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "STUDY OS — 个人学习与升学备考空间",
   "packageManager": "pnpm@11.28.5",
@@ -19,6 +19,8 @@
     "test:api": "node tests/api/phase3-check.mjs",
     "test:api:email": "node tests/api/phase3-email-check.mjs",
     "test:api:phase4": "node tests/api/phase4-check.mjs",
-    "test:ui:phase4": "node tests/ui/phase4-smoke.mjs"
+    "test:ui:phase4": "node tests/ui/phase4-smoke.mjs",
+    "test:api:phase5": "node tests/api/phase5-check.mjs",
+    "test:ui:phase5": "node tests/ui/phase5-smoke.mjs"
   }
 }

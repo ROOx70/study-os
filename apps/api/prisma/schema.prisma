@@ -111,6 +111,27 @@ enum HapticStrength {
   MEDIUM
 }
 
+enum StudyPlanStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum StudyTaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum StudyTaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum StudyRecordKind {
+  TIMER
+}
+
 model User {
   id                 String           @id @default(uuid()) @db.Char(36)
   username           String           @db.VarChar(20)
@@ -139,6 +160,10 @@ model User {
   examSessions       ExamSession[]
   feedbackSettings   FeedbackSettings?
   feedbackSounds     UserFeedbackSound[]
+  studyPlans         StudyPlan[]
+  studyTasks         StudyTask[]
+  studyTaskEvents    StudyTaskEvent[]
+  studyRecords       StudyRecord[]
 
   @@map("users")
 }
@@ -252,6 +277,8 @@ model Subject {
   knowledgePoints KnowledgePoint[]
   questions       Question[]
   practiceSessions PracticeSession[]
+  studyTasks      StudyTask[]
+  studyRecords    StudyRecord[]
 
   @@unique([userId, name])
   @@index([userId, position])
@@ -607,4 +634,85 @@ model ExamAnswer {
 
   @@index([sessionId])
   @@map("exam_answers")
+}
+
+model StudyPlan {
+  id          String          @id @default(uuid()) @db.Char(36)
+  userId      String          @map("user_id") @db.Char(36)
+  title       String          @db.VarChar(100)
+  description String          @default("") @db.VarChar(500)
+  startDate   DateTime        @map("start_date") @db.Date
+  endDate     DateTime        @map("end_date") @db.Date
+  status      StudyPlanStatus @default(ACTIVE)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks       StudyTask[]
+
+  @@index([userId, startDate])
+  @@map("study_plans")
+}
+
+model StudyTask {
+  id             String            @id @default(uuid()) @db.Char(36)
+  userId         String            @map("user_id") @db.Char(36)
+  planId         String?           @map("plan_id") @db.Char(36)
+  subjectId      String?           @map("subject_id") @db.Char(36)
+  title          String            @db.VarChar(160)
+  description    String            @default("") @db.VarChar(1000)
+  dueDate        DateTime          @map("due_date") @db.Date
+  plannedMinutes Int               @default(0) @map("planned_minutes")
+  priority       StudyTaskPriority @default(MEDIUM)
+  status         StudyTaskStatus   @default(TODO)
+  completedAt    DateTime?         @map("completed_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan           StudyPlan?        @relation(fields: [planId], references: [id], onDelete: SetNull)
+  subject        Subject?          @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  events         StudyTaskEvent[]
+  records        StudyRecord[]
+
+  @@index([userId, dueDate])
+  @@index([userId, status])
+  @@index([planId])
+  @@map("study_tasks")
+}
+
+model StudyTaskEvent {
+  id        String   @id @default(uuid()) @db.Char(36)
+  userId    String   @map("user_id") @db.Char(36)
+  taskId    String?  @map("task_id") @db.Char(36)
+  type      String   @db.VarChar(32)
+  detail    Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task      StudyTask? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([userId, createdAt])
+  @@map("study_task_events")
+}
+
+model StudyRecord {
+  id                String          @id @default(uuid()) @db.Char(36)
+  userId            String          @map("user_id") @db.Char(36)
+  taskId            String?         @map("task_id") @db.Char(36)
+  subjectId         String?         @map("subject_id") @db.Char(36)
+  kind              StudyRecordKind @default(TIMER)
+  note              String          @default("") @db.VarChar(300)
+  startedAt         DateTime        @map("started_at")
+  lastResumedAt     DateTime?       @map("last_resumed_at")
+  accumulatedSeconds Int            @default(0) @map("accumulated_seconds")
+  endedAt           DateTime?       @map("ended_at")
+  durationSeconds   Int             @default(0) @map("duration_seconds")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task              StudyTask?      @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  subject           Subject?        @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([userId, endedAt])
+  @@map("study_records")
 }
