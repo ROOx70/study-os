@@ -5,19 +5,7 @@ import { useAccount } from "../../app/AccountProvider";
 import { ApiError } from "../../lib/api";
 import { changeFish, getFish, type FishState, type Item } from "../../lib/fish-api";
 import { FishCorner, type Motion } from "./FishCorner";
-
-function chime() {
-  const context = new AudioContext();
-  const tone = context.createOscillator();
-  const gain = context.createGain();
-  tone.frequency.value = 590;
-  gain.gain.value = 0.045;
-  gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18);
-  tone.connect(gain).connect(context.destination);
-  tone.onended = () => void context.close();
-  tone.start();
-  tone.stop(context.currentTime + 0.2);
-}
+import { useFishSound } from "./useFishSound";
 
 export function FishPage() {
   const { account } = useAccount();
@@ -25,6 +13,7 @@ export function FishPage() {
   const [motion, setMotion] = useState<Motion>("idle");
   const [tab, setTab] = useState("food");
   const [message, setMessage] = useState("");
+  const sound = useFishSound(() => setMessage("浏览器未能播放音效，请点击试听并检查站点声音权限。"));
   const [busy, setBusy] = useState(false);
   const [replay, setReplay] = useState(0);
   const pending = useRef(new Map<string, string>());
@@ -33,7 +22,11 @@ export function FishPage() {
     getFish().then(setState).catch(e => setMessage(e.message));
   }, []);
 
-  function play(next: Motion, text: string) {
+  function play(next: Motion, text: string, soundEnabled = state?.fish.sound) {
+    if (soundEnabled) {
+      sound.prepare();
+      sound.play(next);
+    }
     setReplay(value => value + 1);
     setMotion(next);
     setMessage(text);
@@ -41,15 +34,13 @@ export function FishPage() {
 
   async function submit(path: string, body: unknown, success: string, motion?: Motion) {
     if (busy) return;
+    if (motion && state?.fish.sound) sound.prepare();
     setBusy(true);
     try {
       const updated = await changeFish(path, body);
       setState(updated);
       setMessage(success);
-      if (motion) play(motion, success);
-      if (motion === "eat" && updated.fish.sound && window.AudioContext) {
-        try { chime(); } catch { setMessage("喂食成功，浏览器暂时无法播放音效。"); }
-      }
+      if (motion) play(motion, success, updated.fish.sound);
       return true;
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "操作失败，请重试。");
@@ -117,10 +108,25 @@ export function FishPage() {
             onChange={e => submit("", { environment: e.target.value }, "环境已切换")}>
             <option value="pond">清池</option><option value="sea">浅海</option><option value="night">夜色</option>
           </select>
-          {(["animation", "sound"] as const).map(key => <label key={key}>
-            <input type="checkbox" checked={fish[key]} disabled={busy}
-              onChange={e => submit("", { [key]: e.target.checked }, "偏好已保存")} /> {key === "animation" ? "动画" : "音效"}
-          </label>)}
+          <label>
+            <input type="checkbox" checked={fish.animation} disabled={busy}
+              onChange={e => submit("", { animation: e.target.checked }, "动画设置已保存")} /> 动画
+          </label>
+          <label>
+            <input type="checkbox" checked={fish.sound} disabled={busy} onChange={e => {
+              const enabled = e.target.checked;
+              if (enabled) {
+                sound.prepare();
+                sound.play("play");
+              } else sound.stop();
+              void submit("", { sound: enabled }, enabled ? "小鱼音效已开启" : "小鱼音效已关闭");
+            }} /> 音效
+          </label>
+          <button type="button" className="text-accent underline underline-offset-4" onClick={() => {
+            setMessage("试听小鱼音效");
+            sound.prepare();
+            sound.play("eat");
+          }}>试听</button>
         </div>
       </div>
       <div className="min-w-0">

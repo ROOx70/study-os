@@ -5,10 +5,9 @@ import "./fish.css";
 
 export type { Motion } from "./frames";
 
-export function FishCorner({ state, motion = "idle", compact = false, onFinish }: {
+export function FishCorner({ state, motion = "idle", onFinish }: {
   state: FishState;
   motion?: Motion;
-  compact?: boolean;
   onFinish?: () => void;
 }) {
   const [hidden, setHidden] = useState(document.hidden);
@@ -16,7 +15,7 @@ export function FishCorner({ state, motion = "idle", compact = false, onFinish }
   const [index, setIndex] = useState(0);
   const finish = useRef(onFinish);
   finish.current = onFinish;
-  const animate = state.fish.animation && !compact && !reduced;
+  const animate = state.fish.animation && !reduced;
   const clip = clips[motion];
   const current = clip[index] ?? clip[0]!;
   const duration = clip.reduce((total, frame) => total + frame.ms, 0);
@@ -34,7 +33,7 @@ export function FishCorner({ state, motion = "idle", compact = false, onFinish }
   }, []);
 
   useEffect(() => {
-    if (hidden || compact) return;
+    if (hidden) return;
     if (!animate) {
       if (motion !== "sleep" && motion !== "idle") finish.current?.();
       return;
@@ -45,12 +44,12 @@ export function FishCorner({ state, motion = "idle", compact = false, onFinish }
       else finish.current?.();
     }, current.ms);
     return () => window.clearTimeout(timer);
-  }, [animate, hidden, compact, clip, current, index, motion]);
+  }, [animate, hidden, clip, current, index, motion]);
 
   const { fish, equipment, items } = state;
   const symbol = (slot: string) => items.find(item => item.id === equipment[slot])?.preview ?? "";
   const pose = animate ? current : (motion === "sleep" ? clips.sleep[0]! : clips.idle[0]!);
-  return <div className={"tank " + fish.environment + (compact ? " compact" : "") + (hidden ? " paused" : "")}>
+  return <div className={"tank " + fish.environment + (hidden ? " paused" : "")}>
     <span className="tank-sky" aria-hidden>{symbol("sky")}</span>
     <span className="tank-floor" aria-hidden>{symbol("plant")}　{symbol("floor")}</span>
     <span className="tank-water" aria-hidden>{symbol("water")}</span>

@@ -131,7 +131,7 @@ try {
   await evaluate("document.querySelector('input[type=checkbox]').click()");
   await expect("!document.querySelector('.fish-track').classList.contains('swim')", "animation off");
   await go("/app");
-  await expect("!!document.querySelector('.tank.compact') && !!document.querySelector('a[href*=library]')", "home links");
+  await expect("!document.querySelector('.fish-art') && !!document.querySelector('a[href*=library]')", "navigation links without home fish preview");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   for (const route of ["/app/library", url, "/app/points", "/app/fish", "/app"]) {
     await go(route);
