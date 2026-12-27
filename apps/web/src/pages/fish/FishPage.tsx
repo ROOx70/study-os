@@ -26,19 +26,17 @@ export function FishPage() {
   const [tab, setTab] = useState("food");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
+  const [replay, setReplay] = useState(0);
   const pending = useRef(new Map<string, string>());
 
   useEffect(() => {
     getFish().then(setState).catch(e => setMessage(e.message));
-    return () => clearTimeout(timer.current);
   }, []);
 
   function play(next: Motion, text: string) {
-    clearTimeout(timer.current);
+    setReplay(value => value + 1);
     setMotion(next);
     setMessage(text);
-    if (next !== "sleep") timer.current = window.setTimeout(() => setMotion("idle"), next === "swim" ? 6000 : 1800);
   }
 
   async function submit(path: string, body: unknown, success: string, motion?: Motion) {
@@ -101,16 +99,15 @@ export function FishPage() {
             if (name) void submit("", { name }, "已改名");
           }}>改名</button>
         </div>
-        <FishCorner state={state} motion={motion} />
-        {fish.animation && motion !== "sleep" && <p className="text-sm leading-6 text-muted">
-          移动鼠标或在水面拖动手指，引导鱼群。靠近光点时，它们会散开。
-        </p>}
+        <FishCorner key={motion + replay} state={state} motion={motion} onFinish={() => setMotion("idle")} />
         <p className="text-sm text-muted">喂食 {fish.feeds} 次 · {items.filter(i => equipment[i.slot] === i.id).map(i => i.name).join("、") || "原始外观"}</p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => { setTab("bag"); setMessage("在背包里选择鱼食。"); }}>喂食</Button>
-          <Button onClick={() => play("play", "鱼群转了个弯。")}>逗一逗</Button>
-          <Button onClick={() => play("swim", "去水里游一圈。")}>游一圈</Button>
-          <Button onClick={() => play(motion === "sleep" ? "idle" : "sleep", motion === "sleep" ? "醒啦！" : "鱼群正在休息。")}>
+          <Button onClick={() => play("play", "小鱼朝你眨了眨眼。")}>逗一逗</Button>
+          <Button disabled={!fish.animation} onClick={() => play("spin", "小鱼转了一圈。")}>转一圈</Button>
+          <Button disabled={!fish.animation} onClick={() => play("roll", "小鱼翻了个跟头。")}>翻跟头</Button>
+          <Button disabled={!fish.animation} onClick={() => play("swim", "去水里游一圈。")}>游一圈</Button>
+          <Button onClick={() => play(motion === "sleep" ? "idle" : "sleep", motion === "sleep" ? "醒啦！" : "小鱼正在休息。")}>
             {motion === "sleep" ? "唤醒" : "休息"}
           </Button>
         </div>
