@@ -102,12 +102,15 @@ export function FishPage() {
           }}>改名</button>
         </div>
         <FishCorner state={state} motion={motion} />
+        {fish.animation && motion !== "sleep" && <p className="text-sm leading-6 text-muted">
+          移动鼠标或在水面拖动手指，引导鱼群。靠近光点时，它们会散开。
+        </p>}
         <p className="text-sm text-muted">喂食 {fish.feeds} 次 · {items.filter(i => equipment[i.slot] === i.id).map(i => i.name).join("、") || "原始外观"}</p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => { setTab("bag"); setMessage("在背包里选择鱼食。"); }}>喂食</Button>
-          <Button onClick={() => play("play", "小鱼转了个身。")}>逗一逗</Button>
+          <Button onClick={() => play("play", "鱼群转了个弯。")}>逗一逗</Button>
           <Button onClick={() => play("swim", "去水里游一圈。")}>游一圈</Button>
-          <Button onClick={() => play(motion === "sleep" ? "idle" : "sleep", motion === "sleep" ? "醒啦！" : "小鱼正在休息。")}>
+          <Button onClick={() => play(motion === "sleep" ? "idle" : "sleep", motion === "sleep" ? "醒啦！" : "鱼群正在休息。")}>
             {motion === "sleep" ? "唤醒" : "休息"}
           </Button>
         </div>
