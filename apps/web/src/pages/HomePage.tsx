@@ -10,6 +10,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { StudyExtras } from "./StudyExtras";
 import { Link } from "react-router-dom";
 import { useAccount, SUBJECT_OPTIONS } from "../app/AccountProvider";
 import { EmptyStateArt } from "../components/Illustrations";
@@ -66,6 +67,7 @@ export function HomePage() {
 
       <div className="grid gap-6 xl:grid-cols-12 xl:gap-7">
         <div className="flex min-w-0 flex-col gap-6 xl:col-span-8 xl:gap-8">
+          <StudyExtras />
           <TodayPlanPanel todayDate={todayDate} />
           <QuickStart />
           <SubjectTemplateStrip />

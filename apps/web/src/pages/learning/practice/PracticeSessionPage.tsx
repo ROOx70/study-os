@@ -1,3 +1,4 @@
+import QuickNote from "../../library/QuickNote";
 import {
   ArrowLeft,
   Bookmark,
@@ -97,7 +98,7 @@ export function PracticeSessionPage() {
   const [answerHint, setAnswerHint] = useState("");
   const previousStatusRef = useRef<PracticeSessionStatus | null>(null);
 
-  useDocumentTitle(session ? `${MODE_LABELS[session.mode]} · 练习` : "练习详情");
+  useDocumentTitle(session ? `${session.points ? "积分练习" : MODE_LABELS[session.mode]} · 练习` : "练习详情");
 
   useEffect(() => {
     let cancelled = false;
@@ -141,10 +142,18 @@ export function PracticeSessionPage() {
     }
   }, [session]);
 
+  useEffect(() => {
+    if (!session?.points || session.status === "completed") return;
+    const reconnect = () => void resyncSession(session.id);
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [session]);
+
   async function resyncSession(targetSessionId: string, keepItemId?: string) {
     try {
       const fresh = await getPracticeSession(targetSessionId);
       setSession(fresh);
+      setActionError("");
       if (keepItemId) {
         const index = fresh.items.findIndex((item) => item.id === keepItemId);
         if (index >= 0) setCurrentIndex(index);
@@ -205,7 +214,7 @@ export function PracticeSessionPage() {
       }
     } catch (error: unknown) {
       setActionError(errorMessage(error));
-      if (needsResync(error)) await resyncSession(session.id, item.id);
+      if (session.points || needsResync(error)) await resyncSession(session.id, item.id);
     } finally {
       setSubmitting(false);
     }
@@ -362,17 +371,18 @@ export function PracticeSessionPage() {
 
   return (
     <div className="page-stack page-enter" data-testid="practice-session-page">
+      <QuickNote />
       <header className="flex flex-col gap-5 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
         <div className="min-w-0">
           <Link
-            to="/app/practice"
+            to={session.points ? "/app/points" : "/app/practice"}
             className="inline-flex items-center gap-1.5 text-[0.74rem] font-semibold text-muted transition hover:text-accent"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            练习中心
+            {session.points ? "积分中心" : "练习中心"}
           </Link>
           <p className="mt-4 font-mono text-[0.6rem] uppercase tracking-[0.2em] text-accent">
-            PRACTICE SESSION / {MODE_LABELS[session.mode]}
+            PRACTICE SESSION / {session.points ? "积分练习" : MODE_LABELS[session.mode]}
           </p>
           <h1 className="mt-2 max-w-3xl text-balance font-serif text-[clamp(1.9rem,3.2vw,3rem)] font-semibold leading-[1.15] tracking-[-0.04em] text-ink">
             {session.subject?.name ?? "综合练习"}
@@ -393,7 +403,7 @@ export function PracticeSessionPage() {
               />
               {completed ? "已完成" : "进行中"}
             </span>
-            <span className="rounded-full border border-line px-2.5 py-1">{MODE_LABELS[session.mode]}</span>
+            <span className="rounded-full border border-line px-2.5 py-1">{session.points ? "积分练习" : MODE_LABELS[session.mode]}</span>
             <span>共 {session.totalQuestions} 题</span>
             <span aria-hidden="true" className="size-1 rounded-full bg-line-strong" />
             <span>{formatDateTime(session.startedAt)} 开始</span>
@@ -873,7 +883,7 @@ function CompletionPanel({ session }: { session: PracticeSession }) {
             id="completion-heading"
             className="mt-2.5 font-serif text-[clamp(1.7rem,2.6vw,2.35rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-ink"
           >
-            这一组，完成了<span className="text-accent">。</span>
+            {session.points ? "本组获得 " + (session.points.reward ?? 0) / 2 + " SP" : "这一组，完成了"}<span className="text-accent">。</span>
           </h2>
           <p className="mt-2.5 max-w-xl text-[0.78rem] leading-7 text-muted">
             {session.wrongCount > 0
@@ -902,12 +912,12 @@ function CompletionPanel({ session }: { session: PracticeSession }) {
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <Link
-              to="/app/practice"
+              to={session.points ? "/app/points" : "/app/practice"}
               state={{ mode: session.mode, subjectId: session.subject?.id }}
               className={buttonStyles({ variant: "primary", size: "md" })}
             >
               <RotateCcw className="size-4" aria-hidden="true" />
-              再练一次
+              {session.points ? "返回积分中心" : "再练一次"}
             </Link>
             <Link to="/app/wrong-book" className={buttonStyles({ variant: "secondary", size: "md" })}>
               <NotebookPen className="size-4" aria-hidden="true" />

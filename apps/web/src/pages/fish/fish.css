@@ -1,0 +1,38 @@
+.tank {
+  position:relative; container-type:inline-size; overflow:hidden; height:clamp(184px,24vw,280px);
+  border-radius:18px; border:1px solid #89b9ab; color:#24554c;
+  background:linear-gradient(#e8f6ed,#b7dace); font-family:var(--font-mono);
+}
+.tank.sea { color:#124c6b; background:linear-gradient(#e3f6ff,#9dc8df); }
+.tank.night { color:#c7eced; background:linear-gradient(#153749,#1f4a54); }
+.tank.compact { height:90px; width:160px; }
+.fish-track { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); }
+.fish-art { margin:0; font:600 clamp(12px,4cqw,18px)/1.1 var(--font-mono); white-space:pre; }
+.compact .fish-art { font-size:10px; }
+.fish-art.mint { color:#12704c; }
+.fish-art.coral { color:#af4534; }
+.fish-art.gold { color:#865b0c; }
+.night .fish-art.mint { color:#89efc7; }
+.night .fish-art.coral { color:#ffb2a1; }
+.night .fish-art.gold { color:#ffde87; }
+.tank-sky,.tank-floor,.tank-water,.bubbles { position:absolute; font-size:1.35rem; }
+.tank-sky { top:8%; right:10%; }
+.tank-floor { bottom:5%; left:8%; }
+.tank-water { left:14%; top:24%; }
+.bubbles { left:100%; top:18%; white-space:nowrap; }
+.idle .fish-art { animation:drift 4s ease-in-out infinite alternate; }
+.swim { animation:swim 6s ease-in-out; }
+.happy .fish-art,.play .fish-art { animation:wag .6s ease-in-out 3; }
+.eat .fish-art { animation:nibble .45s ease-in-out 4; }
+.eat .bubbles { animation:rise 1.7s ease-out; }
+.paused *, .paused { animation-play-state:paused!important; }
+@keyframes drift { from { transform:translateY(-3px) rotate(-2deg); } to { transform:translateY(4px) rotate(2deg); } }
+@keyframes swim {
+  0%,100% { transform:translate(-50%,-50%); }
+  30% { transform:translate(calc(-50% + 15cqw),-60%); }
+  70% { transform:translate(calc(-50% - 15cqw),-40%); }
+}
+@keyframes wag { 50% { transform:rotate(-8deg) translateY(-7px); } }
+@keyframes nibble { 50% { transform:translateX(5px); } }
+@keyframes rise { to { transform:translateY(-44px); opacity:0; } }
+@media(prefers-reduced-motion:reduce) { .tank * { animation:none!important; } }

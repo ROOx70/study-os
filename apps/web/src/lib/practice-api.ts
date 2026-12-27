@@ -70,6 +70,7 @@ export type PracticeItem = {
 };
 
 export type PracticeSession = {
+  points?: { groupId: string; reward: number | null } | null;
   id: string;
   mode: PracticeMode;
   status: PracticeSessionStatus;
@@ -86,6 +87,7 @@ export type PracticeSession = {
 };
 
 export type PracticeSessionSummary = {
+  isPoints?: boolean;
   id: string;
   mode: PracticeMode;
   status: PracticeSessionStatus;

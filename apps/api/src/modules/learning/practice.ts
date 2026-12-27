@@ -1,4 +1,4 @@
-import { PracticeItemStatus, PracticeMode, PracticeSessionStatus, Prisma, QuestionStatus } from "@prisma/client";
+import { PracticeItemStatus, PracticeMode, Prisma, QuestionStatus } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../db";
@@ -14,6 +14,9 @@ import {
   serializeQuestion,
 } from "./questions-core";
 import { markWrong, markWrongReviewCorrect } from "./wrong-book";
+
+import { settleGroup } from "../points/service";
+import { lockAccount } from "../points/ledger";
 
 const modeValues = ["sequential", "random", "chapter", "knowledge_point", "wrong", "custom"] as const;
 const createSessionSchema = z.object({
@@ -31,6 +34,7 @@ const submitSchema = z.object({ answer: z.unknown() });
 const selfGradeSchema = z.object({ correct: z.boolean() });
 
 const sessionInclude = {
+  answerGroup: { select: { id: true, snapshots: true, reward: true } },
   subject: { select: { id: true, name: true, color: true } },
   items: {
     orderBy: { position: "asc" as const },
@@ -47,8 +51,23 @@ function hiddenQuestion(question: SessionItemWithQuestion["question"]) {
   return full;
 }
 
-function serializeItem(item: SessionItemWithQuestion) {
+type Snapshot = ReturnType<typeof serializeQuestion>;
+function snapshotFor(session: SessionWithItems, item: SessionItemWithQuestion) {
+  const snapshots = session.answerGroup?.snapshots as Record<string, Snapshot> | undefined;
+  return snapshots?.[item.questionId];
+}
+
+function serializeItem(item: SessionItemWithQuestion, snapshot?: Snapshot) {
   const reveal = item.status === "CORRECT" || item.status === "WRONG" || item.status === "AWAITING_SELF_GRADE";
+  let question: Record<string, unknown> = reveal ? serializeQuestion(item.question) : hiddenQuestion(item.question);
+  if (snapshot) {
+    question = { ...snapshot };
+    if (!reveal) {
+      for (const field of ["correctKeys", "acceptedAnswers", "referenceAnswer", "rubric", "explanation"]) {
+        delete question[field];
+      }
+    }
+  }
   return {
     id: item.id,
     position: item.position,
@@ -56,7 +75,7 @@ function serializeItem(item: SessionItemWithQuestion) {
     selectedAnswer: item.selectedAnswer ?? null,
     markedForReview: item.markedForReview,
     answeredAt: item.answeredAt?.toISOString() ?? null,
-    question: reveal ? serializeQuestion(item.question) : hiddenQuestion(item.question),
+    question,
   };
 }
 
@@ -76,7 +95,8 @@ function serializeSession(session: SessionWithItems) {
     currentCombo: session.currentCombo,
     bestCombo: session.bestCombo,
     progress: { answered, pending, remaining: session.totalQuestions - answered - pending },
-    items: session.items.map(serializeItem),
+    points: session.answerGroup ? { groupId: session.answerGroup.id, reward: session.answerGroup.reward } : null,
+    items: session.items.map(item => serializeItem(item, snapshotFor(session, item))),
   };
 }
 
@@ -184,10 +204,11 @@ practiceRouter.post("/sessions", async (req, res) => {
 
 practiceRouter.get("/sessions", async (req, res) => {
   const userId = req.auth!.userId;
-  const sessions = await prisma.practiceSession.findMany({ where: { userId }, orderBy: { startedAt: "desc" }, take: 30, include: { subject: { select: { id: true, name: true, color: true } } } });
+  const sessions = await prisma.practiceSession.findMany({ where: { userId }, orderBy: { startedAt: "desc" }, take: 30, include: { answerGroup: { select: { id: true } }, subject: { select: { id: true, name: true, color: true } } } });
   res.json({
     sessions: sessions.map((session) => ({
       id: session.id,
+      isPoints: Boolean(session.answerGroup),
       mode: session.mode.toLowerCase(),
       status: session.status.toLowerCase(),
       subject: session.subject,
@@ -214,7 +235,7 @@ practiceRouter.patch("/sessions/:sessionId/items/:itemId", async (req, res) => {
   res.json({ markedForReview: input.markedForReview });
 });
 
-function validateChoiceKeys(question: SessionItemWithQuestion["question"], answer: unknown) {
+function validateChoiceKeys(question: { type: SessionItemWithQuestion["question"]["type"]; options: { key: string }[] }, answer: unknown) {
   if (question.type === "SINGLE_CHOICE" || question.type === "MULTIPLE_CHOICE" || question.type === "TRUE_FALSE") {
     const optionKeys = new Set(question.options.map((option) => option.key));
     if (Array.isArray(answer) && answer.some((key) => typeof key !== "string" || !optionKeys.has(key))) {
@@ -229,63 +250,75 @@ async function finalizeItem(
   item: SessionItemWithQuestion,
   answer: unknown,
   correct: boolean,
-  gradingMethod: string,
+  gradingMethod: "objective" | "self",
 ) {
-  const session = await getOwnedSession(userId, sessionId);
-  if (session.status === PracticeSessionStatus.COMPLETED) throw new AppError(409, "PRACTICE_COMPLETED", "这次练习已经完成，请开始新的练习。");
-  if (correct !== false && correct !== true) throw new AppError(400, "INVALID_ANSWER", "自评结果无效。");
-  const now = new Date();
-  const nextCorrect = correct ? session.correctCount + 1 : session.correctCount;
-  const nextWrong = correct ? session.wrongCount : session.wrongCount + 1;
-  const nextCombo = correct ? session.currentCombo + 1 : 0;
   await prisma.$transaction(async (tx) => {
-    await tx.practiceSessionItem.update({ where: { id: item.id }, data: { status: correct ? "CORRECT" : "WRONG", selectedAnswer: answer as Prisma.InputJsonValue, answeredAt: now } });
-    await tx.practiceRecord.create({
-      data: { userId, sessionId, itemId: item.id, questionId: item.questionId, selectedAnswer: answer as Prisma.InputJsonValue, isCorrect: correct, gradingMethod },
+    await lockAccount(tx, userId);
+    const session = await tx.practiceSession.findFirstOrThrow({
+      where: { id: sessionId, userId },
+      include: { answerGroup: { select: { id: true } } },
     });
-    if (session.mode === PracticeMode.WRONG) {
-      if (correct) await markWrongReviewCorrect(tx, userId, item.questionId);
-      else await markWrong(tx, userId, item.questionId);
-    } else if (!correct) {
-      await markWrong(tx, userId, item.questionId);
+    const current = await tx.practiceSessionItem.findFirstOrThrow({ where: { id: item.id, sessionId } });
+    const expected = gradingMethod === "self" ? "AWAITING_SELF_GRADE" : "UNANSWERED";
+    if (current.status !== expected || session.status === "COMPLETED") {
+      if (session.answerGroup && current.status === (correct ? "CORRECT" : "WRONG") &&
+          JSON.stringify(current.selectedAnswer) === JSON.stringify(answer)) return;
+      throw new AppError(409, "ALREADY_ANSWERED", "这道题已经提交过了。");
     }
+    const now = new Date();
+    const nextCombo = correct ? session.currentCombo + 1 : 0;
+    await tx.practiceSessionItem.update({
+      where: { id: item.id },
+      data: { status: correct ? "CORRECT" : "WRONG", selectedAnswer: answer as Prisma.InputJsonValue, answeredAt: now },
+    });
+    await tx.practiceRecord.create({
+      data: { userId, sessionId, itemId: item.id, questionId: item.questionId,
+        selectedAnswer: answer as Prisma.InputJsonValue, isCorrect: correct, gradingMethod },
+    });
+    if (!correct) await markWrong(tx, userId, item.questionId);
+    else if (session.mode === PracticeMode.WRONG) await markWrongReviewCorrect(tx, userId, item.questionId);
     const remaining = await tx.practiceSessionItem.count({ where: { sessionId, status: { in: ["UNANSWERED", "AWAITING_SELF_GRADE"] } } });
     await tx.practiceSession.update({
       where: { id: sessionId },
       data: {
-        correctCount: nextCorrect,
-        wrongCount: nextWrong,
-        currentCombo: nextCombo,
-        bestCombo: Math.max(session.bestCombo, nextCombo),
-        lastActivityAt: now,
-        ...(remaining === 0 ? { status: PracticeSessionStatus.COMPLETED, completedAt: now } : {}),
+        correctCount: { increment: correct ? 1 : 0 },
+        wrongCount: { increment: correct ? 0 : 1 },
+        currentCombo: nextCombo, bestCombo: Math.max(session.bestCombo, nextCombo), lastActivityAt: now,
+        ...(remaining === 0 ? { status: "COMPLETED", completedAt: now } : {}),
       },
     });
+    if (remaining === 0 && session.answerGroup) await settleGroup(tx, userId, sessionId, session.answerGroup.id);
   });
   return serializeSession(await getOwnedSession(userId, sessionId));
 }
 
 practiceRouter.post("/sessions/:sessionId/items/:itemId/submit", async (req, res) => {
-  const input = parseOrThrow(submitSchema, req.body);
   const userId = req.auth!.userId;
+  const input = parseOrThrow(submitSchema.strict(), req.body);
   const session = await getOwnedSession(userId, req.params.sessionId as string);
-  if (session.status === PracticeSessionStatus.COMPLETED) throw new AppError(409, "PRACTICE_COMPLETED", "这次练习已经完成，请开始新的练习。");
-  const item = session.items.find((entry) => entry.id === req.params.itemId);
+  const item = session.items.find(entry => entry.id === req.params.itemId);
   if (!item) throw new AppError(404, "PRACTICE_ITEM_NOT_FOUND", "没有找到这道练习题。");
-  if (item.status !== PracticeItemStatus.UNANSWERED) throw new AppError(409, "ALREADY_ANSWERED", item.status === "AWAITING_SELF_GRADE" ? "请先完成简答题自评。" : "这道题已经提交过了。");
-  const answer = normalizeSubmittedAnswer(item.question.type, input.answer);
-  validateChoiceKeys(item.question, answer);
-
-  if (item.question.type === "SHORT_ANSWER") {
+  const snapshot = snapshotFor(session, item);
+  const question = snapshot ? { ...snapshot, type: dbQuestionType(snapshot.type) } : item.question;
+  const answer = normalizeSubmittedAnswer(question.type, input.answer);
+  validateChoiceKeys(question, answer);
+  if (item.status !== PracticeItemStatus.UNANSWERED) {
+    if (snapshot && JSON.stringify(item.selectedAnswer) === JSON.stringify(answer)) {
+      res.json({ requiresSelfAssessment: false, correct: item.status === "CORRECT", answer, session: serializeSession(session) });
+      return;
+    }
+    throw new AppError(409, "ALREADY_ANSWERED", "这道题已经提交过了。");
+  }
+  if (question.type === "SHORT_ANSWER") {
     await prisma.$transaction([
-      prisma.practiceSessionItem.update({ where: { id: item.id }, data: { status: "AWAITING_SELF_GRADE", selectedAnswer: answer as Prisma.InputJsonValue, answeredAt: new Date() } }),
+      prisma.practiceSessionItem.update({ where: { id: item.id, status: "UNANSWERED" }, data: { status: "AWAITING_SELF_GRADE", selectedAnswer: answer as Prisma.InputJsonValue, answeredAt: new Date() } }),
       prisma.practiceSession.update({ where: { id: session.id }, data: { lastActivityAt: new Date() } }),
     ]);
     res.json({ requiresSelfAssessment: true, session: serializeSession(await getOwnedSession(userId, session.id)) });
     return;
   }
 
-  const correct = gradeObjective(item.question, answer);
+  const correct = gradeObjective({ ...question, correctKeys: question.correctKeys ?? null, acceptedAnswers: question.acceptedAnswers ?? null }, answer);
   const updated = await finalizeItem(userId, session.id, item, answer, correct, "objective");
   res.json({ requiresSelfAssessment: false, correct, answer, session: updated });
 });

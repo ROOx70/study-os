@@ -13,6 +13,9 @@ const ForgotPasswordPage = lazy(() =>
 );
 const ResetPasswordPage = lazy(() => import("../pages/auth/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })));
 const VerifyEmailPage = lazy(() => import("../pages/auth/VerifyEmailPage").then((module) => ({ default: module.VerifyEmailPage })));
+const PointsPage = lazy(() => import("../pages/points/PointsPage").then(module => ({ default: module.PointsPage })));
+const LibraryPage = lazy(() => import("../pages/library/LibraryPage").then(module => ({ default: module.LibraryPage })));
+const FishPage = lazy(() => import("../pages/fish/FishPage").then(module => ({ default: module.FishPage })));
 const HomePage = lazy(() => import("../pages/HomePage").then((module) => ({ default: module.HomePage })));
 const ProfilePage = lazy(() => import("../pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
 const SettingsSectionPage = lazy(() =>
@@ -68,6 +71,9 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: "points", element: <PointsPage /> },
+          { path: "library/:bookId?/:noteId?", element: <LibraryPage /> },
+          { path: "fish", element: <FishPage /> },
           { path: "profile", element: <ProfilePage /> },
           { path: "subjects", element: <SubjectsPage /> },
           { path: "subjects/:subjectId", element: <SubjectDetailPage /> },

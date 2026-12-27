@@ -1,3 +1,4 @@
+import QuickNote from "../../library/QuickNote";
 import {
   ArrowLeft,
   Check,
@@ -609,6 +610,7 @@ function ExamReportRunner({ sessionId }: { sessionId: string }) {
         </ExamAlert>
       ) : null}
 
+      <QuickNote />
       <section className="paper-panel overflow-hidden rounded-[26px]" aria-labelledby="exam-score-heading">
         <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div className="relative overflow-hidden bg-primary p-6 text-on-primary sm:p-8">

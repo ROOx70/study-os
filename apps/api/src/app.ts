@@ -18,6 +18,12 @@ import { questionsRouter } from "./modules/learning/questions";
 import { practiceRouter } from "./modules/learning/practice";
 import { wrongBookRouter } from "./modules/learning/wrong-book";
 
+import { pointsRouter } from "./modules/points/routes";
+
+import { libraryRouter } from "./modules/library/routes";
+
+import { fishRouter } from "./modules/fish/routes";
+
 export const app = express();
 
 app.disable("x-powered-by");
@@ -68,5 +74,8 @@ app.use("/api/v1/study-records", recordsRouter);
 app.use("/api/v1/stats", statsRouter);
 app.use("/api/v1/ai", aiRouter);
 
+app.use("/api/v1/points", pointsRouter);
+app.use("/api/v1/library", libraryRouter);
+app.use("/api/v1/fish", fishRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

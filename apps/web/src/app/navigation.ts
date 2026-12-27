@@ -1,4 +1,7 @@
 import {
+  Coins,
+  BookMarked,
+  Fish,
   BarChart3,
   BookOpen,
   CalendarDays,
@@ -35,6 +38,9 @@ export const navGroups: NavGroup[] = [
   {
     label: "学习",
     items: [
+      { label: "积分中心", to: "/app/points", icon: Coins, caption: "余额与积分练习" },
+      { label: "我的笔记书柜", to: "/app/library", icon: BookMarked, caption: "笔记本与搜索" },
+      { label: "我的电子小鱼", to: "/app/fish", icon: Fish, caption: "喂食、装饰与背包" },
       { label: "我的科目", to: "/app/subjects", icon: BookOpen, caption: "科目、章节与知识点", keywords: "科目 章节 知识点" },
       { label: "在线题库", to: "/app/questions", icon: Library, caption: "管理并导入自己的题库", keywords: "题 题库 导入 导出" },
       { label: "在线刷题", to: "/app/practice", icon: ListChecks, caption: "专注练习与即时反馈", keywords: "刷题 练习 做题" },

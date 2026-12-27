@@ -316,6 +316,7 @@ export function PracticePage() {
           </div>
         </div>
       </header>
+      <Link className="text-accent font-medium" to="/app/points">积分练习 · 每组 15 题 →</Link>
 
       <div className="grid items-start gap-6 xl:grid-cols-12 xl:gap-7">
         <form
@@ -723,7 +724,7 @@ function SessionRow({ session }: { session: PracticeSessionSummary }) {
               />
               {completed ? "已完成" : "进行中"}
             </span>
-            <span className="text-[0.82rem] font-semibold text-ink">{MODE_LABELS[session.mode]}</span>
+            <span className="text-[0.82rem] font-semibold text-ink">{session.isPoints ? "积分练习" : MODE_LABELS[session.mode]}</span>
           </div>
           <span className="text-[0.68rem] text-muted">{formatDateTime(session.startedAt)}</span>
         </div>
