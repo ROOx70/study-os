@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { csrfProtection } from "./middleware/csrf";
 import { requestContext } from "./middleware/request-context";
 import { accountRouter } from "./modules/account/routes";
+import { announcementRouter } from "./modules/announcements/routes";
 import { adminRouter } from "./modules/admin/routes";
 import { authRouter } from "./modules/auth/routes";
 import { avatarRouter, filesRouter } from "./modules/files/routes";
@@ -60,6 +61,7 @@ app.get("/healthz", async (_req, res, next) => {
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1/announcements", announcementRouter);
 app.use("/api/v1/me/avatar", avatarRouter);
 app.use("/api/v1/me", accountRouter);
 app.use("/api/v1/files", filesRouter);

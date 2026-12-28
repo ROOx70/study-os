@@ -39,7 +39,7 @@
 .admin-metrics dt { font-size: .78rem; color: var(--muted); }
 .admin-metrics dd { margin-top: .3rem; font: 600 1.7rem var(--font-serif); overflow-wrap: anywhere; }
 .admin-search { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.admin-search input, .admin-search select, .admin-form input {
+.admin-search input, .admin-search select, .admin-form input, .admin-form textarea {
   padding: .5rem .7rem;
   background: var(--surface);
   color: var(--ink);
@@ -62,6 +62,19 @@
 .admin-event { grid-template-columns: 10rem 6rem minmax(0, 1fr) minmax(0, 2fr); }
 .admin-form, .admin-form label { display: grid; gap: .65rem; }
 .admin-form { gap: 1.2rem; padding: 1.5rem; font-size: .9rem; }
+.announcement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.admin-form textarea { resize: vertical; }
+.admin-form label:has(input[type="checkbox"]) { display: flex; }
+@media (max-width: 760px) {
+  .announcement-row { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 1050px) {
   .admin-workspace { grid-template-columns: minmax(0, 1fr); }
   .admin-rail { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .9rem 1rem; }

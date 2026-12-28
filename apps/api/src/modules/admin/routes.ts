@@ -4,6 +4,7 @@ import { prisma } from "../../db";
 import { AppError } from "../../lib/errors";
 import { parseOrThrow } from "../../lib/validation";
 import { requireAuth } from "../../middleware/auth";
+import { announcementAdminRouter } from "../announcements/routes";
 import { lockAccount, recordChange } from "../points/ledger";
 
 export const adminRouter = Router();
@@ -20,6 +21,8 @@ adminRouter.use(async (req, _res, next) => {
   if (!session) throw new AppError(403, "ADMIN_REQUIRED", "请重新验证管理员身份。");
   next();
 });
+
+adminRouter.use("/announcements", announcementAdminRouter);
 
 adminRouter.get("/overview", async (_req, res) => {
   const now = new Date();

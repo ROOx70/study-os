@@ -138,6 +138,7 @@ enum AiMessageRole {
 }
 
 model User {
+  announcementReads  AnnouncementRead[]
   disabledAt         DateTime?           @map("disabled_at")
   fish               UserFish?
   inventory          FishInventory[]
@@ -976,4 +977,30 @@ model AdminAction {
   @@index([createdAt, id])
   @@index([targetId, createdAt])
   @@map("admin_actions")
+}
+
+model Announcement {
+  id        String   @id @default(uuid()) @db.Char(36)
+  title     String   @db.VarChar(100)
+  body      String   @db.Text
+  pinnedAt  DateTime? @map("pinned_at")
+  revision  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  reads     AnnouncementRead[]
+
+  @@index([pinnedAt, createdAt, id])
+  @@map("announcements")
+}
+
+model AnnouncementRead {
+  userId         String @map("user_id") @db.Char(36)
+  announcementId String @map("announcement_id") @db.Char(36)
+  revision       Int
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, announcementId])
+  @@index([announcementId])
+  @@map("announcement_reads")
 }

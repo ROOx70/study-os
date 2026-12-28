@@ -7,6 +7,9 @@ import { BrandLoader, BrandLockup } from "../../components/Brand";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import { ApiError, apiRequest } from "../../lib/api";
+import { AnnouncementManager } from "./AnnouncementManager";
+import { getAnnouncements, type Announcement } from "../../lib/announcements";
+import { Megaphone } from "lucide-react";
 import "./admin.css";
 
 type User = {
@@ -19,13 +22,16 @@ type User = {
   points: { balance: number } | null;
   _count: { sessions: number; questions: number };
 };
-type HistoryRow = { id: string; actor: string; target: string; createdAt: string; action: string; detail: string };
+type HistoryRow = { id: string; actorId: string; targetId: string; actor: string; target: string; createdAt: string; action: string; detail: string };
 type Overview = {
   users: number; disabled: number; activeSessions: number; questions: number; practices: number;
   exams: number; notebooks: number; notes: number; balance: number; checkedAt: string;
 };
 type Action = "disable" | "enable" | "revoke" | "adjust";
-const labels = { login: "登录", disable: "停用账号", enable: "恢复账号", revoke: "撤销会话", adjust: "调整积分" };
+const labels = {
+  announce: "发布公告", announcement_edit: "编辑公告", announcement_delete: "删除公告",
+  announcement_pin: "置顶公告", announcement_unpin: "取消置顶",
+  login: "登录", disable: "停用账号", enable: "恢复账号", revoke: "撤销会话", adjust: "调整积分" };
 const time = (value: string) => new Date(value).toLocaleString("zh-CN", { hour12: false });
 const points = (user: User) => (user.points?.balance ?? 0) / 2;
 
@@ -44,7 +50,8 @@ function Console({ username }: { username: string }) {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [total, setTotal] = useState(0);
-  const [tab, setTab] = useState<"users" | "history">("users");
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [tab, setTab] = useState<"users" | "history" | "announcements">("users");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -70,6 +77,11 @@ function Console({ username }: { username: string }) {
         setUsers(data.items);
         setTotal(data.total);
         setMore(data.total > page * 20);
+      } else if (tab === "announcements") {
+        const data = await getAnnouncements(page);
+        if (!active) return;
+        setAnnouncements(data.items);
+        setMore(data.more);
       } else {
         const data = await apiRequest<{ items: HistoryRow[]; more: boolean }>("/admin/actions?page=" + page);
         if (!active) return;
@@ -98,6 +110,9 @@ function Console({ username }: { username: string }) {
       <nav aria-label="管理菜单">
         <button aria-pressed={tab === "users"} onClick={() => { setTab("users"); setPage(1); }}>
           <Users size={17} /> 用户管理
+        </button>
+        <button aria-pressed={tab === "announcements"} onClick={() => { setTab("announcements"); setPage(1); }}>
+          <Megaphone size={17} /> 公告管理
         </button>
         <button aria-pressed={tab === "history"} onClick={() => { setTab("history"); setPage(1); }}>
           <History size={17} /> 操作记录
@@ -132,7 +147,9 @@ function Console({ username }: { username: string }) {
             <RefreshCw size={14} /> 刷新
           </button>
         </div>
-        <section className="mt-8">
+        {tab === "announcements" ? (
+          <AnnouncementManager items={announcements} refresh={() => { setPage(1); setRefresh(v => v + 1); }} />
+        ) : <section className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="font-serif text-2xl font-semibold">{tab === "users" ? "用户管理" : "操作记录"}</h2>
             {tab === "users" && <form className="admin-search" onSubmit={e => {
@@ -181,17 +198,17 @@ function Console({ username }: { username: string }) {
             {history.map(row => <article key={row.id} className="admin-event">
               <time className="text-xs text-muted">{time(row.createdAt)}</time>
               <strong>{labels[row.action as keyof typeof labels] ?? row.action}</strong>
-              <span className="break-words">{row.actor} → {row.target}</span>
+              <span className="break-words">{row.actor}{row.actorId === row.targetId ? "" : " → " + row.target}</span>
               <span className="break-words text-muted">{row.detail}</span>
             </article>)}
             {!history.length && <p className="py-6 text-muted">暂无操作记录。</p>}
           </div>)}
+        </section>}
           {(page > 1 || more) && <footer className="mt-5 flex items-center justify-end gap-3 text-sm">
             <Button variant="secondary" size="sm" disabled={page === 1 || loading} onClick={() => setPage(page - 1)}>上一页</Button>
             第 {page} 页
             <Button variant="secondary" size="sm" disabled={!more || loading} onClick={() => setPage(page + 1)}>下一页</Button>
           </footer>}
-        </section>
       </>}
       {!overview && loading && <BrandLoader label="正在读取站点数据…" />}
       {selected && <ActionDialog {...selected} close={() => setSelected(null)} done={() => {

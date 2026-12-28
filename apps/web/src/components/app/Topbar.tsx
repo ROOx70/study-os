@@ -1,4 +1,4 @@
-import { Bell, Check, ChevronDown, LogOut, Search, Settings, UserRound } from "lucide-react";
+import { Check, ChevronDown, LogOut, Search, Settings, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAccount } from "../../app/AccountProvider";
@@ -7,7 +7,7 @@ import { promptGuestLogin } from "../../lib/guest";
 import { getPageChrome } from "../../app/navigation";
 import { Avatar } from "../ui/Avatar";
 import { IconButton } from "../ui/Button";
-import { EmptyStateArt } from "../Illustrations";
+import { Notifications } from "./Notifications";
 
 export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
   const { pathname, search } = useLocation();
@@ -80,36 +80,10 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
           游客模式 · 登录 / 注册
         </button>}
         {!guest && <div className="relative" ref={notificationRef}>
-          <IconButton
-            label="通知"
-            onClick={() => {
-              setNotificationsOpen((current) => !current);
-              setUserMenuOpen(false);
-            }}
-            aria-expanded={notificationsOpen}
-            aria-haspopup="true"
-          >
-            <Bell className="size-[1.05rem]" aria-hidden="true" />
-          </IconButton>
-          {notificationsOpen ? (
-            <div
-              role="dialog"
-              aria-label="通知"
-              className="paper-panel-raised pop-enter absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-[18px] p-5"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="text-[0.88rem] font-semibold text-ink">通知</h2>
-                <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] text-muted">
-                  0 条
-                </span>
-              </div>
-              <EmptyStateArt className="mx-auto mt-1 h-28 w-full max-w-[13rem]" />
-              <p className="text-center text-[0.82rem] font-semibold text-ink">暂时没有通知</p>
-              <p className="mx-auto mt-1.5 max-w-[15rem] text-center text-[0.72rem] leading-6 text-muted">
-                考试评分完成、数据备份就绪或计划到期时，真实的通知会出现在这里。
-              </p>
-            </div>
-          ) : null}
+          <Notifications key={account?.user.id} open={notificationsOpen} toggle={() => {
+            setNotificationsOpen(current => !current);
+            setUserMenuOpen(false);
+          }} />
         </div>}
 
         <div className="relative" ref={userMenuRef}>
