@@ -1,3 +1,4 @@
+import { isGuest } from "../../../lib/guest";
 import { ArrowRight, CircleAlert, ListChecks, LoaderCircle, NotebookPen, Play } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -51,6 +52,7 @@ type PracticeLocationState = { mode?: unknown; subjectId?: unknown } | null;
 export function PracticePage() {
   useDocumentTitle("在线刷题");
   const navigate = useNavigate();
+  const guest = isGuest();
   const location = useLocation();
   const navState = (location.state ?? null) as PracticeLocationState;
   const initialMode: PracticeMode = isPracticeMode(navState?.mode) ? navState.mode : "sequential";
@@ -277,6 +279,10 @@ export function PracticePage() {
     if (parsedDifficulty !== undefined) payload.difficulty = parsedDifficulty;
     if (parsedCount !== undefined) payload.count = parsedCount;
 
+    if (guest) {
+      navigate("/app/practice/guest", { state: payload });
+      return;
+    }
     setSubmitting(true);
     try {
       const session = await createPracticeSession(payload);
@@ -301,7 +307,7 @@ export function PracticePage() {
             留一段时间，把一道题想明白<span className="text-accent">。</span>
           </h1>
           <p className="mt-3 max-w-2xl text-[0.82rem] leading-7 text-muted">
-            选一个范围，开始一组专注练习。提交后会立即看到答案与解析，做错的题会自动收进错题本。
+            {guest ? "选择示例题试答，结果只在当前页面展示。登录后可保存练习进度和错题。" : "选一个范围，开始一组专注练习。提交后会立即看到答案与解析，做错的题会自动收进错题本。"}
           </p>
         </div>
         <div className="flex shrink-0 items-end gap-3 lg:border-l lg:border-line lg:pb-1 lg:pl-6">
@@ -612,7 +618,7 @@ export function PracticePage() {
               ) : (
                 <Play className="size-4" aria-hidden="true" />
               )}
-              {submitting ? "正在组题…" : "开始练习"}
+              {submitting ? "正在组题…" : guest ? "游客试答" : "开始练习"}
             </Button>
             <p className="max-w-xs text-[0.7rem] leading-6 text-muted">
               作答进度自动保存在账户中；做错的题会进入错题本。

@@ -1,3 +1,4 @@
+import { guestAccount, hasGuestSession, isGuest, setGuest } from "../lib/guest";
 import {
   createContext,
   useCallback,
@@ -11,6 +12,7 @@ import {
 import {
   ApiError,
   apiRequest,
+  requireGuestLogin,
   SUBJECT_OPTIONS,
   type Account,
   type AccountPreferences,
@@ -44,7 +46,7 @@ export type {
 };
 export type SubjectValue = (typeof SUBJECT_OPTIONS)[number]["value"] | "";
 
-export type AccountStatus = "loading" | "authenticated" | "anonymous";
+export type AccountStatus = "loading" | "authenticated" | "anonymous" | "guest";
 
 type Appearance = Pick<AccountPreferences, "theme" | "fontSize" | "density">;
 
@@ -108,6 +110,7 @@ function getErrorMessage(error: unknown): string {
 
 type AccountContextValue = {
   status: AccountStatus;
+  enterGuest: () => void;
   account: Account | null;
   capabilities: AuthCapabilities | null;
   preferences: AccountPreferences;
@@ -148,7 +151,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const resolvedTheme: "light" | "dark" =
     appearance.theme === "system" ? (systemDark ? "dark" : "light") : appearance.theme;
 
+  const enterGuest = useCallback(() => {
+    setGuest(true);
+    setAccount(guestAccount);
+    setStatus("guest");
+  }, []);
+
   const applySignedOutState = useCallback(() => {
+    setGuest(false);
     setAccount(null);
     setStatus("anonymous");
     setAppearance(DEFAULT_APPEARANCE);
@@ -156,6 +166,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const applyAccount = useCallback((next: Account) => {
+    setGuest(false);
     setAccount(next);
     setStatus("authenticated");
     const nextAppearance = appearanceFromPreferences(next.preferences);
@@ -182,7 +193,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     const onUnauthorized = () => {
-      if (!cancelled) applySignedOutState();
+      if (!cancelled && !isGuest() && !hasGuestSession()) applySignedOutState();
     };
     window.addEventListener("study-os:unauthorized", onUnauthorized);
 
@@ -197,6 +208,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
       if (meResult.status === "fulfilled") {
         applyAccount(meResult.value.account);
+      } else if (hasGuestSession()) {
+        enterGuest();
       } else {
         applySignedOutState();
       }
@@ -207,7 +220,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       window.removeEventListener("study-os:unauthorized", onUnauthorized);
     };
-  }, [applyAccount, applySignedOutState]);
+  }, [applyAccount, applySignedOutState, enterGuest]);
 
   const login = async (input: LoginInput) => {
     const result = await apiRequest<{ account: Account }>("/auth/login", { method: "POST", body: input });
@@ -222,6 +235,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    if (status === "guest") {
+      applySignedOutState();
+      return;
+    }
     try {
       await apiRequest<void>("/auth/logout", { method: "POST" });
     } catch (error) {
@@ -252,6 +269,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   };
 
   const updatePreferences = async (patch: PreferencesPatch) => {
+    if (isGuest()) requireGuestLogin("登录或注册后可保存个人设置。");
     if (!account) throw new ApiError(401, "AUTH_REQUIRED", "请先登录后再继续。");
     const previousAccount = account;
     const previousAppearance = appearance;
@@ -331,6 +349,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AccountContextValue>(
     () => ({
       status,
+      enterGuest,
       account,
       capabilities,
       preferences,

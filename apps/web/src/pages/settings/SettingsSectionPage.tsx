@@ -1,3 +1,4 @@
+import { isGuest, promptGuestLogin } from "../../lib/guest";
 import { ArrowUpRight } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { settingsSections } from "../../app/navigation";
@@ -12,6 +13,11 @@ import { AiSettingsPage } from "./AiSettingsPage";
 export function SettingsSectionPage() {
   const { section = "appearance" } = useParams();
 
+  if (isGuest() && ["ai", "account", "feedback"].includes(section)) return <section className="space-y-4">
+    <h2 className="font-serif text-2xl">{settingsSections[section]?.label}</h2>
+    <p className="text-muted">{settingsSections[section]?.caption}</p>
+    <button className={buttonStyles({ variant: "primary" })} onClick={() => promptGuestLogin("登录或注册后可管理个人设置。")}>登录或注册</button>
+  </section>;
   if (section === "appearance") return <AppearanceSettingsPage />;
   if (section === "learning") return <LearningPreferencesPage />;
   if (section === "feedback") return <FeedbackSettingsPage />;

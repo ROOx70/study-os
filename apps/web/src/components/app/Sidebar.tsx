@@ -97,7 +97,7 @@ export function Sidebar({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.78rem] font-semibold text-rail-ink">{displayName}</span>
               <span className="mt-0.5 block truncate text-[0.62rem] text-rail-muted">
-                {account ? `@${account.user.username}` : "个人学习空间"}
+                {account?.user.role === "guest" ? "示例学习空间" : account ? `@${account.user.username}` : "个人学习空间"}
               </span>
             </span>
             <ChevronRight className="size-3.5 text-rail-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

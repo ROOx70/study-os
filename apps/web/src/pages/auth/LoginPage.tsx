@@ -8,8 +8,8 @@ import { Checkbox, Field, Input, PasswordInput } from "../../components/ui/Form"
 
 type LoginErrors = Partial<Record<"identifier" | "password", string>>;
 
-export function LoginPage() {
-  const { login, clearError } = useAccount();
+export function LoginPage({ embedded = false }: { embedded?: boolean }) {
+  const { login, clearError, enterGuest } = useAccount();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,6 +32,10 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login({ identifier: identifier.trim(), password, rememberMe: remember });
+      if (embedded) {
+        window.location.replace("/app");
+        return;
+      }
       showToast("已登录，欢迎回来。", "success");
       const from = (location.state as { from?: unknown } | null)?.from;
       const destination = typeof from === "string" && from.startsWith("/app") ? from : "/app";
@@ -45,13 +49,13 @@ export function LoginPage() {
 
   return (
     <section aria-labelledby="login-heading" className="page-enter">
-      <p className="font-mono text-[0.62rem] uppercase tracking-[0.22em] text-accent">WELCOME BACK / 欢迎回来</p>
+      {!embedded && <p className="font-mono text-[0.62rem] uppercase tracking-[0.22em] text-accent">WELCOME BACK / 欢迎回来</p>}
       <h2 id="login-heading" className="mt-4 font-serif text-[clamp(2.25rem,4vw,3rem)] font-semibold leading-[1.22] tracking-[-0.04em] text-ink">
-        继续今天的学习<span className="text-accent">。</span>
+        {embedded ? "登录学习空间" : "继续今天的学习"}<span className="text-accent">。</span>
       </h2>
-      <p className="mt-4 max-w-sm text-[0.84rem] leading-7 text-muted">登录后回到你的题库、计划与真实学习记录。</p>
+      {!embedded && <p className="mt-4 max-w-sm text-[0.84rem] leading-7 text-muted">登录后回到你的题库、计划与真实学习记录。</p>}
 
-      <form className="mt-9 flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+      <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         <Field label="用户名或邮箱" htmlFor="login-identifier" error={errors.identifier}>
           <Input
             id="login-identifier"
@@ -111,10 +115,14 @@ export function LoginPage() {
           {!submitting ? <ArrowUpRight className="size-4" aria-hidden="true" /> : null}
         </Button>
       </form>
+      {!embedded && <Button type="button" variant="secondary" full className="mt-3" onClick={() => {
+        enterGuest();
+        navigate("/app", { replace: true });
+      }}>游客体验</Button>}
 
-      <p className="mt-7 border-t border-line pt-5 text-[0.72rem] leading-6 text-muted">
+      {!embedded && <p className="mt-7 border-t border-line pt-5 text-[0.72rem] leading-6 text-muted">
         登录状态保存在 HttpOnly 安全 Cookie 中，页面脚本无法读取。连续失败的登录尝试会被限流保护。
-      </p>
+      </p>}
     </section>
   );
 }

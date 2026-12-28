@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAccount } from "../../app/AccountProvider";
 import { useToast } from "../../app/ToastProvider";
+import { promptGuestLogin } from "../../lib/guest";
 import { getPageChrome } from "../../app/navigation";
 import { Avatar } from "../ui/Avatar";
 import { IconButton } from "../ui/Button";
@@ -13,7 +14,8 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const chrome = getPageChrome(pathname, search);
-  const { account, logout, clearError } = useAccount();
+  const { account, logout, clearError, status } = useAccount();
+  const guest = status === "guest";
   const profile = account?.profile;
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -73,7 +75,11 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
           <Search className="size-[1.05rem]" aria-hidden="true" />
         </IconButton>
 
-        <div className="relative" ref={notificationRef}>
+        {guest && <button type="button" onClick={() => promptGuestLogin("当前为游客模式，登录后可使用你的个人学习空间。")}
+          className="rounded-full bg-surface px-3 py-2 text-xs font-semibold text-accent">
+          游客模式 · 登录 / 注册
+        </button>}
+        {!guest && <div className="relative" ref={notificationRef}>
           <IconButton
             label="通知"
             onClick={() => {
@@ -104,7 +110,7 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
               </p>
             </div>
           ) : null}
-        </div>
+        </div>}
 
         <div className="relative" ref={userMenuRef}>
           <button
@@ -133,7 +139,7 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
                 <div className="min-w-0">
                   <p className="truncate text-[0.82rem] font-semibold text-ink">{displayName}</p>
                   <p className="mt-0.5 truncate text-[0.66rem] text-muted">
-                    {account ? `@${account.user.username} · ${account.user.email}` : "未登录"}
+                    {guest ? "正在浏览示例内容" : account ? `@${account.user.username} · ${account.user.email}` : "未登录"}
                   </p>
                 </div>
               </div>
@@ -158,7 +164,7 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
                 onClick={async () => {
                   try {
                     await logout();
-                    showToast("已退出登录。", "success");
+                    showToast(guest ? "已退出游客模式。" : "已退出登录。", "success");
                     navigate("/login", { replace: true });
                   } catch (error) {
                     showToast(clearError(error), "warning");
@@ -167,11 +173,11 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
                 className="flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2.5 text-left text-[0.8rem] text-ink-soft transition hover:bg-ink/[0.055] hover:text-ink"
               >
                 <LogOut className="size-4" aria-hidden="true" />
-                退出登录
+                {guest ? "退出游客模式" : "退出登录"}
               </button>
               <div className="mx-1 mt-2 flex items-center gap-2 rounded-[9px] bg-success-wash px-2.5 py-2 text-[0.66rem] leading-5 text-success">
                 <Check className="size-3.5 shrink-0" aria-hidden="true" />
-                资料与设置会安全同步到你的账户
+                {guest ? "登录后可同步个人资料与设置" : "资料与设置会安全同步到你的账户"}
               </div>
             </div>
           ) : null}

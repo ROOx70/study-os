@@ -1,3 +1,4 @@
+import { isGuest, promptGuestLogin } from "../../lib/guest";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { library, type Book, type Note, type Part } from "../../lib/library-api";
@@ -76,9 +77,11 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
   }, [initial]);
 
   function save(nextTitle = title, notebookId = bookId) {
+    if (isGuest()) return promptGuestLogin("登录或注册后可编辑和保存笔记。");
     update({ title: nextTitle, notebookId, body: encode(editor.current!) });
   }
   function format(command: string, value?: string) {
+    if (isGuest()) return promptGuestLogin("登录或注册后可编辑和保存笔记。");
     if (command === "createLink") {
       value = prompt("输入链接地址（https:// 或 http://）")?.trim();
       if (!value || !/^https?:\/\/[^\s]+$/i.test(value)) return;
@@ -91,7 +94,8 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
 
   return <article className="min-w-0">
     <input className="w-full font-serif text-2xl" placeholder="无标题" aria-label="笔记标题" maxLength={120}
-      value={title} onChange={e => { setTitle(e.target.value); save(e.target.value); }} />
+      value={title} readOnly={isGuest()} onClick={() => { if (isGuest()) promptGuestLogin(); }}
+      onChange={e => { setTitle(e.target.value); save(e.target.value); }} />
     <div className="shelf-tools">
       <select aria-label="移动到笔记本" value={bookId} onChange={e => {
         setBookId(e.target.value);
@@ -113,7 +117,9 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
       {formats.map(([label, command, value]) => <button key={label} type="button" onMouseDown={e => e.preventDefault()}
         onClick={() => format(command!, value)}>{label}</button>)}
     </div>
-    <div ref={editor} className="note-body" contentEditable role="textbox" aria-label="笔记正文" aria-multiline
+    <div ref={editor} className="note-body" contentEditable={!isGuest()} onClick={() => {
+      if (isGuest()) promptGuestLogin("登录或注册后可编辑和保存笔记。");
+    }} role="textbox" aria-label="笔记正文" aria-multiline
       onInput={() => save()} onBlur={() => void flush()}
       onPaste={e => {
         e.preventDefault();

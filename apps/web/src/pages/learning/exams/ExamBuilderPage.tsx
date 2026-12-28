@@ -1,3 +1,4 @@
+import { isGuest, promptGuestLogin } from "../../../lib/guest";
 import { ArrowLeft, FilePlus2, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -224,6 +225,7 @@ export function ExamBuilderPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
+    if (isGuest()) return promptGuestLogin("登录或注册后可创建试卷。");
 
     const nextErrors: BuilderErrors = {};
     const trimmedTitle = title.trim();

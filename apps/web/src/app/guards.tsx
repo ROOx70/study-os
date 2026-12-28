@@ -13,7 +13,7 @@ export function RequireAuth() {
       </div>
     );
   }
-  if (status !== "authenticated") {
+  if (status !== "authenticated" && status !== "guest") {
     return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
   return <Outlet />;

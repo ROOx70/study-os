@@ -1,3 +1,5 @@
+import { isGuest, promptGuestLogin } from "./guest";
+
 export type ThemeMode = "light" | "dark" | "system";
 export type FontSize = "md" | "lg" | "xl";
 export type Density = "comfortable" | "compact";
@@ -155,7 +157,13 @@ async function ensureCsrfToken(): Promise<string> {
 }
 
 export async function getCsrfToken(): Promise<string> {
+  if (isGuest()) requireGuestLogin();
   return ensureCsrfToken();
+}
+
+export function requireGuestLogin(reason?: string): never {
+  promptGuestLogin(reason);
+  throw new ApiError(403, "GUEST_READ_ONLY", "请先登录或注册。");
 }
 
 type RequestOptions = {
@@ -167,6 +175,11 @@ type RequestOptions = {
 
 export async function apiRequest<T>(pathname: string, options: RequestOptions = {}): Promise<T> {
   const method = (options.method ?? "GET").toUpperCase();
+  if (isGuest() && !["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/capabilities"].includes(pathname)) {
+    if (method !== "GET") requireGuestLogin();
+    const { guestData } = await import("./guest-data");
+    return guestData(pathname) as T;
+  }
   const headers: Record<string, string> = { Accept: "application/json" };
   const unsafe = !["GET", "HEAD", "OPTIONS"].includes(method);
 
@@ -209,7 +222,7 @@ export async function apiRequest<T>(pathname: string, options: RequestOptions = 
       return apiRequest<T>(pathname, { ...options, retriedCsrf: true });
     }
 
-    if (response.status === 401) {
+    if (response.status === 401 && !isGuest()) {
       window.dispatchEvent(new Event("study-os:unauthorized"));
     }
 

@@ -1,3 +1,4 @@
+import { isGuest, promptGuestLogin } from "../../../lib/guest";
 import { ExternalLink, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -526,6 +527,7 @@ export function QuestionEditorPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
+    if (isGuest()) return promptGuestLogin("登录或注册后可保存题目到你的题库。");
     const { errors: nextErrors, payload } = validateForm(form);
     setErrors(nextErrors);
     setFormError("");

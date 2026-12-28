@@ -1,3 +1,4 @@
+import { isGuest, promptGuestLogin } from "../lib/guest";
 import { CalendarDays, Camera, Clock3, Link2, ShieldCheck, Target, Trash2, UserRound } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -129,7 +130,7 @@ export function ProfilePage() {
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setAvatarOpen(true)}
+                    onClick={() => isGuest() ? promptGuestLogin("登录或注册后可上传头像。") : setAvatarOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-[0.7rem] font-semibold text-ink-soft transition hover:border-accent hover:text-accent"
                   >
                     <Camera className="size-3.5" aria-hidden="true" />

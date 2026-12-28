@@ -1,3 +1,4 @@
+import { isGuest, promptGuestLogin } from "../../../lib/guest";
 import {
   BookOpen,
   CircleAlert,
@@ -104,6 +105,12 @@ export function AIPage() {
   );
   const statusAvailable = effectiveCapabilities?.available === true;
   const hasClientModel = effectiveCapabilities?.models.some((model) => model.source === "client") === true;
+
+  if (isGuest()) return <section className="space-y-5">
+    <h1 className="font-serif text-3xl">AI 工作空间</h1>
+    <p className="text-muted">在这里提问、查看学习分析和管理对话历史。</p>
+    <button className={buttonStyles({ variant: "primary" })} onClick={() => promptGuestLogin("登录或注册后可使用 AI 对话和学习分析。")}>开始 AI 对话</button>
+  </section>;
 
   return (
     <div className="page-stack page-enter min-w-0" data-testid="ai-page">

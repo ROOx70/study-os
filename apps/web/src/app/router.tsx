@@ -6,6 +6,7 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { SettingsLayout } from "../pages/settings/SettingsLayout";
 import { GuestOnly, RequireAuth } from "./guards";
 
+const GuestPractice = lazy(() => import("../pages/guest/GuestPractice").then(module => ({ default: module.GuestPractice })));
 const LoginPage = lazy(() => import("../pages/auth/LoginPage").then((module) => ({ default: module.LoginPage })));
 const RegisterPage = lazy(() => import("../pages/auth/RegisterPage").then((module) => ({ default: module.RegisterPage })));
 const ForgotPasswordPage = lazy(() =>
@@ -82,6 +83,7 @@ export const router = createBrowserRouter([
           { path: "questions/import", element: <QuestionImportPage /> },
           { path: "questions/:questionId/edit", element: <QuestionEditorPage /> },
           { path: "practice", element: <PracticePage /> },
+          { path: "practice/guest", element: <GuestPractice /> },
           { path: "practice/session/:sessionId", element: <PracticeSessionPage /> },
           { path: "wrong-book", element: <WrongBookPage /> },
           { path: "exams", element: <ExamsPage /> },

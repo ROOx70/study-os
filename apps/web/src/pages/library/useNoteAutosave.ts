@@ -8,6 +8,7 @@ type Queue = { pending: Draft | null; next: Draft | null };
 export function useNoteAutosave(note: Note, userId: string, onSaved: () => void) {
   const prefix = "study-os.note." + userId + "." + note.id + ".";
   const [key] = useState(() => {
+    if (userId === "guest") return "";
     const tab = sessionStorage.getItem("study-os.note.tab") ?? crypto.randomUUID();
     sessionStorage.setItem("study-os.note.tab", tab);
     const own = prefix + tab;
@@ -17,6 +18,7 @@ export function useNoteAutosave(note: Note, userId: string, onSaved: () => void)
     return own;
   });
   const [queue] = useState<Queue>(() => {
+    if (!key) return { pending: null, next: null };
     try {
       const saved = localStorage.getItem(key);
       const draft = saved ? JSON.parse(saved) as Queue : { pending: null, next: null };

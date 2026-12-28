@@ -1,4 +1,5 @@
-import { ApiError, apiRequest } from "./api";
+import { ApiError, apiRequest, requireGuestLogin } from "./api";
+import { isGuest } from "./guest";
 
 /* -------------------------------------------------------------------------- */
 /* Shared vocabularies                                                        */
@@ -464,6 +465,7 @@ function filenameFromDisposition(value: string | null): string | null {
  * GET requests need no CSRF header; errors are parsed defensively from JSON or plain text.
  */
 export async function downloadContent(pathname: string, fallbackFilename: string): Promise<string> {
+  if (isGuest()) requireGuestLogin("登录或注册后可下载题库文件。");
   let response: Response;
   try {
     response = await fetch(`/api/v1${pathname}`, {

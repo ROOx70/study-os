@@ -1,3 +1,5 @@
+import { isGuest } from "./guest";
+import { requireGuestLogin } from "./api";
 import type {
   AiCapabilities,
   AiClientProviderPayload,
@@ -223,6 +225,7 @@ export function validateClientAiDraft(draft: ClientAiConfigDraft): ClientAiDraft
 }
 
 export function readClientAiConfig(): ClientAiConfig | null {
+  if (isGuest()) return null;
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(CLIENT_AI_STORAGE_KEY);
@@ -260,6 +263,7 @@ export function readClientAiConfig(): ClientAiConfig | null {
 }
 
 export function saveClientAiConfig(draft: ClientAiConfigDraft): ClientAiConfig {
+  if (isGuest()) requireGuestLogin();
   const config: ClientAiConfig = {
     ...getClientProviderPayload({ ...draft, updatedAt: new Date().toISOString() }),
     presetId: draft.presetId,
@@ -271,6 +275,7 @@ export function saveClientAiConfig(draft: ClientAiConfigDraft): ClientAiConfig {
 }
 
 export function clearClientAiConfig(): void {
+  if (isGuest()) requireGuestLogin();
   window.localStorage.removeItem(CLIENT_AI_STORAGE_KEY);
   window.dispatchEvent(new Event(CLIENT_AI_CONFIG_EVENT));
 }

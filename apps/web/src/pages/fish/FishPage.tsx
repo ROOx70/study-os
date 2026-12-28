@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { useAccount } from "../../app/AccountProvider";
+import { promptGuestLogin } from "../../lib/guest";
 import { ApiError } from "../../lib/api";
 import { changeFish, getFish, type FishState, type Item } from "../../lib/fish-api";
 import { FishCorner, type Motion } from "./FishCorner";
@@ -49,6 +50,7 @@ export function FishPage() {
   }
 
   async function useItem(item: Item) {
+    if (account?.user.role === "guest") return promptGuestLogin("登录或注册后可购买鱼食和装饰。");
     if (!state) return;
     const owned = state.inventory[item.id];
     const equipped = state.equipment[item.slot] === item.id;

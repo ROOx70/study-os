@@ -23,7 +23,7 @@ function getPasswordScore(password: string) {
 const strengthLabels = ["尚未输入", "较弱", "一般", "良好", "强"] as const;
 const strengthColors = ["bg-line", "bg-clay", "bg-[#b68a3e]", "bg-success", "bg-primary"] as const;
 
-export function RegisterPage() {
+export function RegisterPage({ embedded = false }: { embedded?: boolean }) {
   const { register, capabilities, clearError } = useAccount();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -67,7 +67,8 @@ export function RegisterPage() {
         } else {
           showToast("账户创建成功，欢迎来到 STUDY OS。", "success");
         }
-        navigate("/app", { replace: true });
+        if (embedded) window.location.replace("/app");
+        else navigate("/app", { replace: true });
         return;
       }
 

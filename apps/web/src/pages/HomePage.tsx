@@ -54,7 +54,7 @@ export function HomePage() {
             把今天，学扎实<span className="text-accent">。</span>
           </h1>
           <p className="mt-4 max-w-xl text-[0.84rem] leading-7 text-muted">
-            不必一次看完整座山。先安排今天最重要的一件事，然后从这一页开始。
+            {account.user.role === "guest" ? "你正在浏览示例内容，可以试答题目。登录或注册后即可使用自己的题库和笔记。" : "不必一次看完整座山。先安排今天最重要的一件事，然后从这一页开始。"}
           </p>
         </div>
         <div className="hidden shrink-0 border-l border-line pl-7 text-right lg:block">
