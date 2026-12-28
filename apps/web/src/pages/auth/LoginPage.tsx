@@ -8,7 +8,7 @@ import { Checkbox, Field, Input, PasswordInput } from "../../components/ui/Form"
 
 type LoginErrors = Partial<Record<"identifier" | "password", string>>;
 
-export function LoginPage({ embedded = false }: { embedded?: boolean }) {
+export function LoginPage({ embedded = false, admin = false }: { embedded?: boolean; admin?: boolean }) {
   const { login, clearError, enterGuest } = useAccount();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -31,7 +31,11 @@ export function LoginPage({ embedded = false }: { embedded?: boolean }) {
 
     setSubmitting(true);
     try {
-      await login({ identifier: identifier.trim(), password, rememberMe: remember });
+      await login({ identifier: identifier.trim(), password, rememberMe: !admin && remember }, admin);
+      if (admin) {
+        navigate("/admin", { replace: true });
+        return;
+      }
       if (embedded) {
         window.location.replace("/app");
         return;
@@ -49,11 +53,11 @@ export function LoginPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <section aria-labelledby="login-heading" className="page-enter">
-      {!embedded && <p className="font-mono text-[0.62rem] uppercase tracking-[0.22em] text-accent">WELCOME BACK / 欢迎回来</p>}
+      {!embedded && <p className="font-mono text-[0.62rem] uppercase tracking-[0.22em] text-accent">{admin ? "ADMIN / 管理后台" : "WELCOME BACK / 欢迎回来"}</p>}
       <h2 id="login-heading" className="mt-4 font-serif text-[clamp(2.25rem,4vw,3rem)] font-semibold leading-[1.22] tracking-[-0.04em] text-ink">
-        {embedded ? "登录学习空间" : "继续今天的学习"}<span className="text-accent">。</span>
+        {admin ? "管理员登录" : embedded ? "登录学习空间" : "继续今天的学习"}<span className="text-accent">。</span>
       </h2>
-      {!embedded && <p className="mt-4 max-w-sm text-[0.84rem] leading-7 text-muted">登录后回到你的题库、计划与真实学习记录。</p>}
+      {!embedded && <p className="mt-4 max-w-sm text-[0.84rem] leading-7 text-muted">{admin ? "请使用已授权的账号和原密码登录。管理会话有效期为 1 小时。" : "登录后回到你的题库、计划与真实学习记录。"}</p>}
 
       <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         <Field label="用户名或邮箱" htmlFor="login-identifier" error={errors.identifier}>
@@ -89,7 +93,7 @@ export function LoginPage({ embedded = false }: { embedded?: boolean }) {
           />
         </Field>
 
-        <div className="flex items-center justify-between gap-4">
+        {!admin && <div className="flex items-center justify-between gap-4">
           <Checkbox id="remember-me" checked={remember} onChange={setRemember} label="在这台设备上记住我" />
           <Link
             to="/forgot-password"
@@ -97,7 +101,7 @@ export function LoginPage({ embedded = false }: { embedded?: boolean }) {
           >
             忘记密码？
           </Link>
-        </div>
+        </div>}
 
         {notice ? (
           <div
@@ -111,17 +115,17 @@ export function LoginPage({ embedded = false }: { embedded?: boolean }) {
         ) : null}
 
         <Button type="submit" size="lg" full disabled={submitting}>
-          {submitting ? "正在登录…" : "登录学习空间"}
+          {submitting ? "正在登录…" : admin ? "进入管理后台" : "登录学习空间"}
           {!submitting ? <ArrowUpRight className="size-4" aria-hidden="true" /> : null}
         </Button>
       </form>
-      {!embedded && <Button type="button" variant="secondary" full className="mt-3" onClick={() => {
+      {!embedded && !admin && <Button type="button" variant="secondary" full className="mt-3" onClick={() => {
         enterGuest();
         navigate("/app", { replace: true });
       }}>游客体验</Button>}
 
-      {!embedded && <p className="mt-7 border-t border-line pt-5 text-[0.72rem] leading-6 text-muted">
-        登录状态保存在 HttpOnly 安全 Cookie 中，页面脚本无法读取。连续失败的登录尝试会被限流保护。
+      {!embedded && !admin && <p className="mt-7 border-t border-line pt-5 text-[0.72rem] leading-6 text-muted">
+        <Link to="/admin/login" className="font-semibold text-ink-soft underline underline-offset-4">管理员登录</Link>
       </p>}
     </section>
   );

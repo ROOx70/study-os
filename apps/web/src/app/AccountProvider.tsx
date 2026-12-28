@@ -115,7 +115,7 @@ type AccountContextValue = {
   capabilities: AuthCapabilities | null;
   preferences: AccountPreferences;
   resolvedTheme: "light" | "dark";
-  login: (input: LoginInput) => Promise<Account>;
+  login: (input: LoginInput, admin?: boolean) => Promise<Account>;
   register: (input: RegisterInput) => Promise<RegisterResponse>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
@@ -222,8 +222,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, [applyAccount, applySignedOutState, enterGuest]);
 
-  const login = async (input: LoginInput) => {
-    const result = await apiRequest<{ account: Account }>("/auth/login", { method: "POST", body: input });
+  const login = async (input: LoginInput, admin = false) => {
+    const result = await apiRequest<{ account: Account }>(admin ? "/auth/admin-login" : "/auth/login", { method: "POST", body: input });
     applyAccount(result.account);
     return result.account;
   };

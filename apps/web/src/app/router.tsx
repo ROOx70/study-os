@@ -7,6 +7,7 @@ import { SettingsLayout } from "../pages/settings/SettingsLayout";
 import { GuestOnly, RequireAuth } from "./guards";
 
 const GuestPractice = lazy(() => import("../pages/guest/GuestPractice").then(module => ({ default: module.GuestPractice })));
+const AdminPage = lazy(() => import("../pages/admin/AdminPage").then(module => ({ default: module.AdminPage })));
 const LoginPage = lazy(() => import("../pages/auth/LoginPage").then((module) => ({ default: module.LoginPage })));
 const RegisterPage = lazy(() => import("../pages/auth/RegisterPage").then((module) => ({ default: module.RegisterPage })));
 const ForgotPasswordPage = lazy(() =>
@@ -60,9 +61,14 @@ export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
     children: [
+      { path: "/admin/login", element: <LoginPage admin /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
       { path: "/verify-email", element: <VerifyEmailPage /> },
     ],
+  },
+  {
+    path: "/admin",
+    element: <AdminPage />,
   },
   {
     element: <RequireAuth />,

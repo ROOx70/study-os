@@ -62,11 +62,12 @@ router.post("/register", async (req, res) => {
   });
 });
 
-router.post("/login", async (req, res) => {
+router.post(["/login", "/admin-login"], async (req, res) => {
+  const admin = req.path === "/admin-login";
   const input = parseOrThrow(loginSchema, req.body);
   await enforceRateLimit("login:ip", clientIp(req), 40, 15 * 60 * 1000);
   await enforceRateLimit("login:account", input.identifier.trim().toLowerCase(), 10, 15 * 60 * 1000);
-  const result = await loginAccount(input, { userAgent: userAgent(req) });
+  const result = await loginAccount(input, { userAgent: userAgent(req) }, admin);
   setSessionCookie(res, result.session.token, result.session.expiresAt);
   res.json({ account: result.account });
 });

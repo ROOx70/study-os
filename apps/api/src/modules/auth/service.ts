@@ -93,14 +93,15 @@ async function issueAuthToken(userId: string, type: AuthTokenType, ttlMs: number
   return rawToken;
 }
 
-async function createSession(userId: string, rememberMe: boolean, userAgent: string) {
+async function createSession(userId: string, rememberMe: boolean, userAgent: string, admin = false) {
   const rawToken = createOpaqueToken(32);
   const expiresAt = new Date(
-    Date.now() + (rememberMe ? REMEMBER_SESSION_TTL_SECONDS : SESSION_TTL_SECONDS) * 1000,
+    Date.now() + (admin ? 3600 : rememberMe ? REMEMBER_SESSION_TTL_SECONDS : SESSION_TTL_SECONDS) * 1000,
   );
   const session = await prisma.userSession.create({
     data: {
       userId,
+      adminVerifiedAt: admin ? new Date() : null,
       tokenHash: hashToken(rawToken),
       userAgent: sanitizeUserAgent(userAgent),
       rememberMe,
@@ -221,7 +222,7 @@ export async function registerAccount(input: RegisterInput, meta: RequestMeta) {
   };
 }
 
-export async function loginAccount(input: LoginInput, meta: RequestMeta) {
+export async function loginAccount(input: LoginInput, meta: RequestMeta, admin = false) {
   const normalized = input.identifier.trim().toLowerCase();
   const user = await prisma.user.findFirst({
     where: {
@@ -231,16 +232,20 @@ export async function loginAccount(input: LoginInput, meta: RequestMeta) {
   });
 
   const passwordIsValid = await verifyPasswordOrDummy(user?.passwordHash ?? null, input.password);
-  if (!user || !passwordIsValid) {
+  if (!user || !passwordIsValid || (admin && user.role !== "ADMIN")) {
     logger.warn("auth.login_failed", { identifierHash: hashIdentifier(normalized).slice(0, 16) });
     throw new AppError(401, "INVALID_CREDENTIALS", "用户名、邮箱或密码不正确。");
   }
 
+  if (user.disabledAt) throw new AppError(403, "ACCOUNT_DISABLED", "此账号已停用，请联系管理员。");
   if (config.EMAIL_VERIFICATION_REQUIRED && !user.emailVerifiedAt) {
     throw new AppError(403, "EMAIL_NOT_VERIFIED", "请先完成邮箱验证，再登录学习空间。");
   }
 
-  const session = await createSession(user.id, input.rememberMe, meta.userAgent);
+  const session = await createSession(user.id, !admin && input.rememberMe, meta.userAgent, admin);
+  if (admin) {
+    await prisma.adminAction.create({ data: { actorId: user.id, targetId: user.id, action: "login", detail: "管理员登录" } });
+  }
   logger.info("auth.login", { userId: user.id, rememberMe: input.rememberMe });
 
   return { account: serializeAccount(user), session };

@@ -21,6 +21,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         revokedAt: true,
         expiresAt: true,
         lastSeenAt: true,
+        user: { select: { disabledAt: true } },
       },
     });
 
@@ -32,7 +33,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       return;
     }
 
-    if (session.revokedAt || session.expiresAt.getTime() <= now.getTime()) {
+    if (session.user.disabledAt || session.revokedAt || session.expiresAt.getTime() <= now.getTime()) {
       if (!session.revokedAt) {
         await prisma.userSession
           .update({ where: { id: session.id }, data: { revokedAt: now } })

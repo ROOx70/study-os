@@ -138,6 +138,7 @@ enum AiMessageRole {
 }
 
 model User {
+  disabledAt         DateTime?           @map("disabled_at")
   fish               UserFish?
   inventory          FishInventory[]
   equipment          FishEquipment[]
@@ -218,6 +219,7 @@ model UserPreferences {
 }
 
 model UserSession {
+  adminVerifiedAt DateTime? @map("admin_verified_at")
   id         String    @id @default(uuid()) @db.Char(36)
   userId     String    @map("user_id") @db.Char(36)
   tokenHash  String    @unique @map("token_hash") @db.Char(64)
@@ -961,4 +963,17 @@ model FishInteraction {
   @@id([userId, requestId])
   @@index([userId, createdAt])
   @@map("fish_interactions")
+}
+
+model AdminAction {
+  id        String   @id @default(uuid()) @db.Char(36)
+  actorId   String   @map("actor_id") @db.Char(36)
+  targetId  String   @map("target_id") @db.Char(36)
+  action    String   @db.VarChar(32)
+  detail    String   @db.VarChar(240)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt, id])
+  @@index([targetId, createdAt])
+  @@map("admin_actions")
 }

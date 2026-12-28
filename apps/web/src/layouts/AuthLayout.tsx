@@ -7,15 +7,16 @@ import { useDocumentTitle } from "../app/useDocumentTitle";
 
 export function AuthLayout() {
   const { pathname } = useLocation();
+  const isAdmin = pathname === "/admin/login";
   const isRegister = pathname === "/register";
   const isForgot = pathname === "/forgot-password";
   const isReset = pathname === "/reset-password";
   const isVerify = pathname === "/verify-email";
-  const isUtilityFlow = isForgot || isReset || isVerify;
+  const isUtilityFlow = isAdmin || isForgot || isReset || isVerify;
 
-  useDocumentTitle(isRegister ? "创建账户" : isForgot ? "找回密码" : isReset ? "重置密码" : isVerify ? "验证邮箱" : "登录");
+  useDocumentTitle(isAdmin ? "管理员登录" : isRegister ? "创建账户" : isForgot ? "找回密码" : isReset ? "重置密码" : isVerify ? "验证邮箱" : "登录");
 
-  const kicker = isForgot
+  const kicker = isAdmin ? "ADMINISTRATION" : isForgot
     ? "A WAY BACK IN"
     : isRegister
       ? "A CLEAN FIRST PAGE"
@@ -24,7 +25,7 @@ export function AuthLayout() {
         : isVerify
           ? "ONE SMALL CONFIRMATION"
           : "BACK TO YOUR DESK";
-  const poleTitle = isForgot
+  const poleTitle = isAdmin ? "管理学习空间，\n守护每一份记录" : isForgot
     ? "别急，\n我们一步一步来。"
     : isRegister
       ? "从第一页，\n开始积累。"
@@ -33,7 +34,7 @@ export function AuthLayout() {
         : isVerify
           ? "确认是你，\n再一起开始。"
           : "把目标，\n拆成今天的一页。";
-  const poleCopy = isForgot
+  const poleCopy = isAdmin ? "查看站点运行情况，管理用户和积分，追溯重要操作。" : isForgot
     ? "找回密码需要经过真实可验证的邮箱流程。如果邮件服务尚未配置，页面会直接说明不可用，而不是假装邮件已经寄出。"
     : isReset
       ? "设置新的密码后，其他设备上的旧会话会被退出。每一条重置链接只可使用一次，并且很快会过期。"
@@ -62,7 +63,7 @@ export function AuthLayout() {
             {poleCopy}
           </p>
           <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-[0.76rem] text-rail-muted">
-            {["真实记录", "专注练习", "清晰反馈"].map((item, index) => (
+            {(isAdmin ? ["用户管理", "积分调整", "操作记录"] : ["真实记录", "专注练习", "清晰反馈"]).map((item, index) => (
               <span key={item} className="inline-flex items-center gap-2.5">
                 <span className="font-mono text-[0.6rem] text-rail-accent">0{index + 1}</span>
                 {item}
@@ -90,7 +91,7 @@ export function AuthLayout() {
           <p className="ml-auto text-[0.78rem] text-muted">
             {isUtilityFlow ? (
               <Link to="/login" className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-accent">
-                返回登录
+                {isAdmin ? "返回用户登录" : "返回登录"}
               </Link>
             ) : (
               <>

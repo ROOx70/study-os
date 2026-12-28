@@ -144,6 +144,10 @@ export function Topbar({ onOpenSearch }: { onOpenSearch: () => void }) {
                 </div>
               </div>
               <div className="my-1.5 h-px bg-line" />
+              {account?.user.role === "admin" && <Link to="/admin"
+                className="flex items-center gap-3 rounded-[9px] px-2.5 py-2.5 text-[0.8rem] text-ink-soft hover:bg-ink/[0.055]">
+                <Settings className="size-4" aria-hidden="true" /> 管理后台
+              </Link>}
               <Link
                 to="/app/profile"
                 className="flex items-center gap-3 rounded-[9px] px-2.5 py-2.5 text-[0.8rem] text-ink-soft transition hover:bg-ink/[0.055] hover:text-ink"

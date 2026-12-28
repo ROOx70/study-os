@@ -175,7 +175,7 @@ type RequestOptions = {
 
 export async function apiRequest<T>(pathname: string, options: RequestOptions = {}): Promise<T> {
   const method = (options.method ?? "GET").toUpperCase();
-  if (isGuest() && !["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/capabilities"].includes(pathname)) {
+  if (isGuest() && !["/auth/login", "/auth/admin-login", "/auth/register", "/auth/forgot-password", "/auth/capabilities"].includes(pathname)) {
     if (method !== "GET") requireGuestLogin();
     const { guestData } = await import("./guest-data");
     return guestData(pathname) as T;
