@@ -1,5 +1,7 @@
 # STUDY OS
 
+[下载 Android APK 和 Windows 安装程序](https://github.com/ROOx70/study-os/releases/latest) · [客户端构建说明](clients/README.md)
+
 个人学习与升学备考空间。阶段 07 已部署上线：**https://***.***.***.***:3000**（HTTPS，Let's Encrypt IP 证书）。旧站应用与旧 MySQL 已按用户要求停用，旧数据未删除。
 
 设计基线：**暖纸白 × 松墨绿 × 赤陶橙；折页 S · 进度点**。参考 [设计基线](docs/design-system.md)。
