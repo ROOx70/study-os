@@ -39,7 +39,7 @@ import {
 } from "./practice-shared";
 
 const COUNT_HINTS: Record<PracticeMode, string> = {
-  sequential: "留空则按顺序最多取 200 题。",
+  sequential: "默认 5 题，优先练习未答过的题目。",
   random: "留空则随机抽取 10 题。",
   chapter: "留空则按章节顺序最多取 200 题。",
   knowledge_point: "留空则按顺序最多取 200 题。",
@@ -170,6 +170,13 @@ export function PracticePage() {
   );
 
   const selectedSubject = subjects.find((subject) => subject.id === subjectId);
+  const available = selectedSubject?.counts.questions ?? totalQuestions;
+  const empty = !subjectsLoading && !subjectsError && available === 0;
+  const requested = count.trim() ? Number(count) : 5;
+  const estimate = Math.min(requested, available);
+  const estimateText = mode === "sequential" && Number.isInteger(requested) && requested > 0 && requested <= 200 && estimate > 0
+    ? "预计 " + estimate + " 题 · 约 " + estimate * (questionType === "short_answer" ? 5 : 2) + " 分钟"
+    : "";
   const chapterPlaceholder = !subjectId
     ? "先选择科目"
     : detailLoading
@@ -519,10 +526,11 @@ export function PracticePage() {
                   setCount(event.target.value);
                   clearMessages();
                 }}
-                placeholder="按模式默认"
+                placeholder={mode === "sequential" ? "5" : "按模式默认"}
               />
             </Field>
 
+            {estimateText && <p className="text-sm font-medium text-ink-soft" role="status">{estimateText}</p>}
             {mode === "custom" ? (
               <Field label="出题顺序" htmlFor="practice-order">
                 <Select
@@ -575,19 +583,18 @@ export function PracticePage() {
             </p>
           ) : null}
 
-          {!subjectsLoading && !subjectsError && subjects.length === 0 ? (
+          {empty ? (
             <div
               role="status"
               className="mt-4 rounded-[14px] border border-dashed border-line-strong bg-paper px-4 py-3.5 text-[0.74rem] leading-6 text-muted"
             >
-              题库里还没有科目和题目。可以先到
+              {selectedSubject ? selectedSubject.name + "还没有可用题目。" : subjects.length ? "已建立科目，但还没有可用题目。" : "还没有科目，请先建立科目再导入题目。"}
               <Link
-                to="/app/questions"
+                to={subjects.length ? "/app/questions/import" : "/app/subjects"}
                 className="mx-1 font-semibold text-ink-soft underline decoration-line-strong underline-offset-4 hover:text-accent"
               >
-                在线题库
+                {subjects.length ? "导入题目" : "新建科目"}
               </Link>
-              准备内容，再回来开始练习。
             </div>
           ) : null}
 
@@ -601,7 +608,7 @@ export function PracticePage() {
             </p>
           ) : null}
 
-          {noQuestions ? (
+          {noQuestions && !empty ? (
             <EmptyQuestionsNote detail={noQuestions} subjectName={selectedSubject?.name} />
           ) : null}
 
@@ -609,7 +616,7 @@ export function PracticePage() {
             <Button
               type="submit"
               size="lg"
-              disabled={submitting}
+              disabled={submitting || empty}
               className="min-w-40"
               data-testid="practice-start-button"
             >

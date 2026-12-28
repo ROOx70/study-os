@@ -245,6 +245,11 @@ export function sortTasksForDisplay(tasks: StudyTask[]): StudyTask[] {
   return [...tasks].sort((a, b) => {
     const byDate = a.dueDate.localeCompare(b.dueDate);
     if (byDate !== 0) return byDate;
+    const order = { morning: 0, afternoon: 1, evening: 2 };
+    const byPeriod = (a.period ? order[a.period] : 3) - (b.period ? order[b.period] : 3);
+    if (byPeriod !== 0) return byPeriod;
+    const bySubject = (a.subject?.name ?? "").localeCompare(b.subject?.name ?? "", "zh-CN");
+    if (bySubject !== 0) return bySubject;
     const byStatus = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
     if (byStatus !== 0) return byStatus;
     const byPriority = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];

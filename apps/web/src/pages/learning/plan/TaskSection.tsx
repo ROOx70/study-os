@@ -3,7 +3,7 @@ import { useId, useMemo } from "react";
 import { Button, IconButton } from "../../../components/ui/Button";
 import { Field, Input, Select } from "../../../components/ui/Form";
 import { cn } from "../../../lib/cn";
-import type { StudyPlan, StudySubject, StudyTask, TaskStatus } from "../../../lib/planning-api";
+import { PERIODS, type StudyPlan, type StudySubject, type StudyTask, type TaskStatus } from "../../../lib/planning-api";
 import {
   PRIORITY_LABELS,
   PlanAlert,
@@ -290,7 +290,14 @@ export function TaskSection({
                 </div>
 
                 <ul className="paper-panel divide-y divide-line overflow-hidden rounded-[20px]">
-                  {group.tasks.map((task) => (
+                  {group.tasks.map((task, index) => {
+                    const previous = group.tasks[index - 1];
+                    const newGroup = !previous || task.period !== previous.period || task.subject?.id !== previous.subject?.id;
+                    return <li key={task.id}>
+                      {newGroup && <div className="flex items-center gap-3 bg-paper px-4 py-2 text-sm font-semibold text-ink-soft">
+                        <span>{task.period ? PERIODS[task.period] : "未安排时段"}</span>
+                        <span>{task.subject?.name ?? "未关联科目"}</span>
+                      </div>}
                     <TaskRow
                       key={task.id}
                       task={task}
@@ -301,7 +308,8 @@ export function TaskSection({
                       onStatusChange={onStatusChange}
                       onDelete={onDelete}
                     />
-                  ))}
+                    </li>;
+                  })}
                 </ul>
               </div>
             );
@@ -333,13 +341,14 @@ function TaskRow({
   const due = dueLabelFor(task, today);
 
   return (
-    <li className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:gap-4 sm:px-5">
+    <div className="flex min-w-0 flex-wrap items-start gap-3 px-4 py-4 sm:flex-nowrap sm:gap-4 sm:px-5">
       <button
         type="button"
         onClick={() => void onStatusChange(task, completed ? "todo" : "completed")}
         disabled={controlsDisabled}
         aria-label={completed ? `将任务「${task.title}」恢复为待办` : `将任务「${task.title}」标记为已完成`}
-        aria-pressed={completed}
+        role="checkbox"
+        aria-checked={completed}
         className={cn(
           "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border transition-colors disabled:pointer-events-none disabled:opacity-50",
           completed
@@ -411,7 +420,7 @@ function TaskRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-9 sm:justify-end sm:pl-0">
+      <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 pl-9 sm:w-auto sm:justify-end sm:pl-0">
         <label htmlFor={`task-status-${task.id}`} className="sr-only">
           任务「{task.title}」的状态
         </label>
@@ -445,6 +454,6 @@ function TaskRow({
           <Trash2 className="size-4" aria-hidden="true" />
         </IconButton>
       </div>
-    </li>
+    </div>
   );
 }

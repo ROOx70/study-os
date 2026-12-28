@@ -44,7 +44,7 @@
   --surface-raised: #fffdf8;
   --ink: #1c2521;
   --ink-soft: #37443d;
-  --muted: #657069;
+  --muted: #4e5e55;
   --line: #d8d1c2;
   --line-strong: #bdb39f;
   --primary: #153f35;
@@ -79,7 +79,7 @@ html[data-theme="dark"] {
   --surface-raised: #202d26;
   --ink: #f1eadf;
   --ink-soft: #d1d9d1;
-  --muted: #97a59c;
+  --muted: #bbc9bf;
   --line: #304138;
   --line-strong: #486052;
   --primary: #94bea9;
@@ -111,6 +111,12 @@ html {
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Keep explanatory copy readable without changing icons or control sizes. */
+:where(.app-main, main, dialog) :is(p, span, small, label, li, dd, dt).text-muted:not(.font-mono) {
+  font-size: max(.875rem, 14px);
+  line-height: 1.65;
 }
 
 html[data-font-size="lg"] {

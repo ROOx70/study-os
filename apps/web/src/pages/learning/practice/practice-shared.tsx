@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "../../../lib/cn";
+import { Link } from "react-router-dom";
 import {
   PRACTICE_MODES,
   PRACTICE_QUESTION_TYPES,
@@ -280,7 +281,7 @@ export function EmptyQuestionsNote({ subjectName, detail }: { subjectName?: stri
           {detail ?? "换一个范围、题型或难度，或者先去题库补充题目，再来开始这一组练习。"}
         </p>
         <p className="mt-1 text-[0.71rem] leading-6 text-muted">
-          试试点开另一门科目、放宽题型或难度；也确认所选章节或知识点下已经有题目。
+          可调整筛选条件，或 <Link to="/app/questions/import" className="font-semibold text-accent underline">导入题目</Link>。
         </p>
       </div>
     </div>

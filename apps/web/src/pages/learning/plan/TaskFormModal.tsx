@@ -5,6 +5,9 @@ import { Modal } from "../../../components/ui/Modal";
 import { ApiError } from "../../../lib/api";
 import {
   createTask,
+  createTaskBatch,
+  PERIODS,
+  type Period,
   planErrorMessage,
   updateTask,
   type StudyPlan,
@@ -27,6 +30,7 @@ type Draft = {
   subjectId: string;
   planId: string;
   dueDate: string;
+  period: Period | "";
   plannedMinutes: string;
   priority: TaskPriority;
   status: TaskStatus;
@@ -52,6 +56,7 @@ function emptyDraft(defaultDueDate: string): Draft {
     subjectId: "",
     planId: "",
     dueDate: defaultDueDate,
+    period: "",
     plannedMinutes: "0",
     priority: "medium",
     status: "todo",
@@ -92,7 +97,7 @@ export function TaskFormModal({
   plans: StudyPlan[];
   defaultDueDate: string;
   onClose: () => void;
-  onSaved: (task: StudyTask, mode: TaskSavedMode) => void;
+  onSaved: (task: StudyTask, mode: TaskSavedMode, count?: number) => void;
 }) {
   const uid = useId();
   const formId = `${uid}-form`;
@@ -101,6 +106,10 @@ export function TaskFormModal({
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const editing = task !== null;
+  const [split, setSplit] = useState(false);
+  const [subjectIds, setSubjectIds] = useState<string[]>([]);
+  const [periods, setPeriods] = useState<Period[]>([]);
+  const batchSize = subjectIds.length * periods.length;
 
   // Keep the task's current subject/plan selectable even when the option lists
   // have not loaded yet (or failed), so editing never unlinks a relation by accident.
@@ -122,6 +131,9 @@ export function TaskFormModal({
 
   useEffect(() => {
     if (!open) return;
+    setSplit(false);
+    setSubjectIds([]);
+    setPeriods([]);
     setDraft(
       task
         ? {
@@ -130,6 +142,7 @@ export function TaskFormModal({
             subjectId: task.subject?.id ?? "",
             planId: task.plan?.id ?? "",
             dueDate: task.dueDate,
+            period: task.period ?? "",
             plannedMinutes: String(task.plannedMinutes ?? 0),
             priority: task.priority,
             status: task.status,
@@ -162,14 +175,22 @@ export function TaskFormModal({
       title: draft.title.trim(),
       description: draft.description.trim(),
       dueDate: draft.dueDate,
+      period: draft.period || null,
       plannedMinutes: draft.plannedMinutes.trim() === "" ? 0 : Number(draft.plannedMinutes.trim()),
       priority: draft.priority,
       subjectId: draft.subjectId || null,
       planId: draft.planId || null,
       ...(editing ? { status: draft.status } : {}),
     };
+    if (split && (!batchSize || batchSize > 30)) return setFormError("请选择科目和时段，每次最多创建 30 项。");
     setSaving(true);
     try {
+      if (split) {
+        const entries = subjectIds.flatMap(subjectId => periods.map(period => ({ ...payload, subjectId, period })));
+        const saved = await createTaskBatch(entries);
+        onSaved(saved[0]!, "created", saved.length);
+        return;
+      }
       const saved = task ? await updateTask(task.id, payload) : await createTask(payload);
       onSaved(saved, task ? "updated" : "created");
     } catch (error) {
@@ -202,7 +223,7 @@ export function TaskFormModal({
             取消
           </Button>
           <Button type="submit" form={formId} size="md" disabled={saving}>
-            {saving ? "正在保存…" : editing ? "保存修改" : "创建任务"}
+            {saving ? "正在保存…" : editing ? "保存修改" : split ? "创建 " + batchSize + " 项任务" : "创建任务"}
           </Button>
         </>
       }
@@ -286,7 +307,29 @@ export function TaskFormModal({
           </Field>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        {!editing && <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" checked={split} onChange={e => setSplit(e.target.checked)} />
+          按科目和时段拆分任务
+        </label>}
+        {split ? <div className="space-y-3 rounded-xl border border-line p-4">
+          <fieldset className="flex flex-wrap gap-3">
+            <legend className="mb-2 font-semibold">科目</legend>
+            {subjectChoices.map(subject => <label key={subject.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={subjectIds.includes(subject.id)} onChange={e =>
+                setSubjectIds(prev => e.target.checked ? [...prev, subject.id] : prev.filter(id => id !== subject.id))} />
+              {subject.name}
+            </label>)}
+          </fieldset>
+          <fieldset className="flex flex-wrap gap-4">
+            <legend className="mb-2 font-semibold">时段</legend>
+            {(Object.keys(PERIODS) as Period[]).map(period => <label key={period} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={periods.includes(period)} onChange={e =>
+                setPeriods(prev => e.target.checked ? [...prev, period] : prev.filter(value => value !== period))} />
+              {PERIODS[period]}
+            </label>)}
+          </fieldset>
+          <p className="text-sm text-muted">将创建 {batchSize} 项，每个科目和时段组合单独勾选，时长按每项计算。</p>
+        </div> : <div className="grid gap-4 sm:grid-cols-2">
           <Field label="科目" htmlFor={`${uid}-subject`} optional error={errors.subjectId}>
             <Select
               id={`${uid}-subject`}
@@ -302,7 +345,14 @@ export function TaskFormModal({
               ))}
             </Select>
           </Field>
-          <Field label="学习计划" htmlFor={`${uid}-plan`} optional error={errors.planId}>
+          <Field label="时段" htmlFor={`${uid}-period`} optional>
+            <Select id={`${uid}-period`} value={draft.period} onChange={event => setField("period", event.target.value as Period | "")}>
+              <option value="">未安排</option>
+              {Object.entries(PERIODS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </Select>
+          </Field>
+        </div>}
+        <Field label="学习计划" htmlFor={`${uid}-plan`} optional error={errors.planId}>
             <Select
               id={`${uid}-plan`}
               value={draft.planId}
@@ -317,7 +367,6 @@ export function TaskFormModal({
               ))}
             </Select>
           </Field>
-        </div>
 
         {editing ? (
           <Field

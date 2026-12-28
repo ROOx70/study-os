@@ -282,10 +282,10 @@ export function PlanPage() {
     setTaskModal({ open: true, task });
   }
 
-  function handleTaskSaved(task: StudyTask, mode: TaskSavedMode) {
+  function handleTaskSaved(task: StudyTask, mode: TaskSavedMode, count = 1) {
     setTaskModal({ open: false, task: null });
     showToast(
-      mode === "created" ? `学习任务「${task.title}」已创建。` : `学习任务「${task.title}」已更新。`,
+      count > 1 ? `已创建 ${count} 项学习任务。` : mode === "created" ? `学习任务「${task.title}」已创建。` : `学习任务「${task.title}」已更新。`,
       "success",
     );
     refreshPlanning();
@@ -296,19 +296,7 @@ export function PlanPage() {
     setTaskBusyId(task.id);
     setTasksActionError("");
     try {
-      // The API's update schema applies defaults to omitted task fields on PATCH
-      // (missing description/plannedMinutes/priority/status fall back to defaults),
-      // so always send the complete editable snapshot and only change `status`.
-      await updateTask(task.id, {
-        title: task.title,
-        description: task.description,
-        dueDate: task.dueDate,
-        plannedMinutes: task.plannedMinutes,
-        priority: task.priority,
-        status,
-        subjectId: task.subject?.id ?? null,
-        planId: task.plan?.id ?? null,
-      });
+      await updateTask(task.id, { status });
       showToast(
         status === "completed"
           ? `任务「${task.title}」已完成。`

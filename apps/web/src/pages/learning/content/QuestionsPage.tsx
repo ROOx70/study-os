@@ -643,14 +643,17 @@ export function QuestionsPage() {
               title={hasActiveFilters ? "没有符合条件的题目" : "题库里还没有题目"}
               description={
                 hasActiveFilters
-                  ? "试试换一个关键词，或放宽科目、章节、题型与难度筛选。"
-                  : "新建一道题目，或从 XLSX、CSV、JSON 文件批量导入你的题库。"
+                  ? subjects.find(item => item.id === filters.subjectId)?.counts.questions === 0
+                    ? "这个科目还没有可用题目，可以导入试卷或新建题目。"
+                    : "当前筛选范围内没有可用题目。请调整筛选条件或导入新题。"
+                  : "你的个人题库还没有可用题目。可以新建题目，或从 XLSX、CSV、JSON 文件批量导入。"
               }
               action={
                 hasActiveFilters ? (
-                  <Button variant="secondary" onClick={resetFilters}>
-                    清除全部筛选
-                  </Button>
+                  <>
+                    <Button variant="secondary" onClick={resetFilters}>清除全部筛选</Button>
+                    <Link to="/app/questions/import" className={buttonStyles({ variant: "primary" })}>导入题库</Link>
+                  </>
                 ) : (
                   <>
                     <Link to="/app/questions/new" className={buttonStyles({ variant: "primary", size: "md" })}>

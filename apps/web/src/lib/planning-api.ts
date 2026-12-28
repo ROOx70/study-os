@@ -76,7 +76,11 @@ export type TaskPlanRef = {
   title: string;
 };
 
+export const PERIODS = { morning: "上午", afternoon: "下午", evening: "晚上" } as const;
+export type Period = keyof typeof PERIODS;
+
 export type StudyTask = {
+  period?: Period | null;
   id: string;
   title: string;
   description: string;
@@ -100,6 +104,7 @@ export type TaskQuery = {
 };
 
 export type TaskInput = {
+  period?: Period | null;
   title: string;
   description?: string;
   dueDate: string;
@@ -136,6 +141,11 @@ export async function listTasks(query: TaskQuery = {}): Promise<StudyTask[]> {
 export async function createTask(input: TaskInput): Promise<StudyTask> {
   const data = await apiRequest<{ task: StudyTask }>("/tasks", { method: "POST", body: input });
   return data.task;
+}
+
+export async function createTaskBatch(input: TaskInput[]): Promise<StudyTask[]> {
+  const data = await apiRequest<{ tasks: StudyTask[] }>("/tasks/batch", { method: "POST", body: input });
+  return data.tasks;
 }
 
 export async function updateTask(taskId: string, input: TaskPatchInput): Promise<StudyTask> {

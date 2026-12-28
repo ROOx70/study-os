@@ -55,7 +55,7 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 const fieldBase =
-  "h-12 w-full rounded-[10px] border bg-surface-raised px-3.5 text-[0.88rem] text-ink placeholder:text-muted/65 outline-none transition duration-200 focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-12 w-full rounded-[10px] border bg-surface-raised px-3.5 text-[0.88rem] text-ink placeholder:text-muted/85 outline-none transition duration-200 focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { className, leadingIcon, trailing, invalid, ...props },

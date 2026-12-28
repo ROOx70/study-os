@@ -176,7 +176,17 @@ async function buildSession(userId: string, input: z.infer<typeof createSessionS
   }
   const order = input.mode === "random" ? "random" : input.mode === "wrong" ? "sequential" : input.order ?? (input.mode === "custom" ? "random" : "sequential");
   if (order === "random") questions = shuffled(questions);
-  const defaultCount = input.mode === "sequential" || input.mode === "chapter" || input.mode === "knowledge_point" ? 200 : input.mode === "random" ? 10 : input.mode === "wrong" ? 20 : 20;
+  if (input.mode === "sequential" && questions.length) {
+    const answered = await prisma.practiceRecord.findMany({
+      where: { userId, session: { mode: "SEQUENTIAL" } },
+      distinct: ["questionId"], select: { questionId: true },
+    });
+    const seen = new Set(answered.map(record => record.questionId));
+    const remaining = questions.filter(question => !seen.has(question.id));
+    if (remaining.length) questions = remaining;
+  }
+  const defaultCount = input.mode === "sequential" ? 5 :
+    input.mode === "chapter" || input.mode === "knowledge_point" ? 200 : input.mode === "random" ? 10 : 20;
   questions = questions.slice(0, input.count ?? defaultCount);
   if (questions.length === 0) throw new AppError(400, "NO_QUESTIONS", "没有符合条件的题目，请调整范围或先导入题目。");
 

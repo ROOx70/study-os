@@ -25,7 +25,9 @@ const planUpdateSchema = z.object({
   startDate: dateString.optional(),
   endDate: dateString.optional(),
 }).refine((value) => Object.keys(value).length > 0, "没有需要更新的内容。");
+const period = z.enum(["morning", "afternoon", "evening"]).nullable().optional();
 const taskSchema = z.object({
+  period,
   title: z.string().trim().min(1, "请输入任务内容。").max(160),
   description: z.string().trim().max(1000).optional().default(""),
   dueDate: dateString,
@@ -36,6 +38,7 @@ const taskSchema = z.object({
   planId: z.string().uuid().nullable().optional(),
 });
 const taskUpdateSchema = z.object({
+  period,
   title: z.string().trim().min(1, "请输入任务内容。").max(160).optional(),
   description: z.string().trim().max(1000).optional(),
   dueDate: dateString.optional(),
@@ -58,7 +61,7 @@ function serializePlan(plan: Prisma.StudyPlanGetPayload<{ include: { tasks: true
 function serializeTask(task: Prisma.StudyTaskGetPayload<{ include: { subject: { select: { id: true; name: true; color: true } }; plan: { select: { id: true; title: true } } } }>) {
   return {
     id: task.id, title: task.title, description: task.description, dueDate: formatDateOnly(task.dueDate),
-    plannedMinutes: task.plannedMinutes, priority: task.priority.toLowerCase(), status: task.status.toLowerCase(),
+    period: task.period, plannedMinutes: task.plannedMinutes, priority: task.priority.toLowerCase(), status: task.status.toLowerCase(),
     completedAt: task.completedAt?.toISOString() ?? null, subject: task.subject, plan: task.plan,
     createdAt: task.createdAt.toISOString(), updatedAt: task.updatedAt.toISOString(),
   };
@@ -130,20 +133,33 @@ tasksRouter.get("/", async (req, res) => {
   const tasks = await prisma.studyTask.findMany({ where, include: taskInclude, orderBy: [{ dueDate: "asc" }, { status: "asc" }, { createdAt: "asc" }], take: 500 });
   res.json({ tasks: tasks.map(serializeTask) });
 });
-tasksRouter.post("/", async (req, res) => {
-  const userId = req.auth!.userId;
-  const input = parseOrThrow(taskSchema, req.body);
-  await assertTaskRefs(userId, input);
-  const dueDate = toDate(input.dueDate, "截止日期");
-  const task = await prisma.$transaction(async (tx) => {
-    const created = await tx.studyTask.create({
-      data: { userId, title: input.title, description: input.description, dueDate, plannedMinutes: input.plannedMinutes, priority: input.priority.toUpperCase() as StudyTaskPriority, status: input.status.toUpperCase() as StudyTaskStatus, subjectId: input.subjectId ?? null, planId: input.planId ?? null, ...(input.status === "completed" ? { completedAt: new Date() } : {}) },
+async function createTasks(userId: string, inputs: z.infer<typeof taskSchema>[]) {
+  for (const input of inputs) await assertTaskRefs(userId, input);
+  return prisma.$transaction(async tx => {
+    const tasks = [];
+    for (const input of inputs) {
+      const dueDate = toDate(input.dueDate, "截止日期");
+      const created = await tx.studyTask.create({
+      data: { userId, title: input.title, description: input.description, dueDate, period: input.period, plannedMinutes: input.plannedMinutes, priority: input.priority.toUpperCase() as StudyTaskPriority, status: input.status.toUpperCase() as StudyTaskStatus, subjectId: input.subjectId ?? null, planId: input.planId ?? null, ...(input.status === "completed" ? { completedAt: new Date() } : {}) },
       include: taskInclude,
     });
-    await tx.studyTaskEvent.create({ data: { userId, taskId: created.id, type: "created", detail: { title: created.title } } });
-    return created;
-  });
-  res.status(201).json({ task: serializeTask(task) });
+      await tx.studyTaskEvent.create({ data: { userId, taskId: created.id, type: "created", detail: { title: created.title } } });
+      tasks.push(serializeTask(created));
+    }
+    return tasks;
+  }, { timeout: 15000 });
+}
+
+tasksRouter.post("/", async (req, res) => {
+  const input = parseOrThrow(taskSchema, req.body);
+  const tasks = await createTasks(req.auth!.userId, [input]);
+  res.status(201).json({ task: tasks[0] });
+});
+
+tasksRouter.post("/batch", async (req, res) => {
+  const inputs = parseOrThrow(z.array(taskSchema).min(1).max(30), req.body);
+  const tasks = await createTasks(req.auth!.userId, inputs);
+  res.status(201).json({ tasks });
 });
 tasksRouter.patch("/:taskId", async (req, res) => {
   const userId = req.auth!.userId;
@@ -156,6 +172,7 @@ tasksRouter.patch("/:taskId", async (req, res) => {
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.description !== undefined ? { description: input.description } : {}),
     ...(input.dueDate !== undefined ? { dueDate: toDate(input.dueDate, "截止日期") } : {}),
+    ...(input.period !== undefined ? { period: input.period } : {}),
     ...(input.plannedMinutes !== undefined ? { plannedMinutes: input.plannedMinutes } : {}),
     ...(input.priority !== undefined ? { priority: input.priority.toUpperCase() as StudyTaskPriority } : {}),
     ...(input.subjectId !== undefined ? { subject: input.subjectId ? { connect: { id: input.subjectId } } : { disconnect: true } } : {}),

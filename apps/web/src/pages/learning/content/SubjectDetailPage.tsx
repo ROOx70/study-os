@@ -285,6 +285,11 @@ export function SubjectDetailPage() {
         <MetricTile label="错题" value={stats.wrongCount} hint="当前仍标记为错题" />
       </section>
 
+      {stats.questions === 0 && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-5 py-4">
+        <p className="flex-1 text-sm text-muted">此科目没有可用题目。新建科目或题目全部归档后会显示为空。</p>
+        <Link to="/app/questions/import" className={buttonStyles({ variant: "secondary" })}>导入题目</Link>
+      </div>}
+
       <div className="grid items-start gap-6 xl:grid-cols-12 xl:gap-7">
         <section
           aria-label="章节目录"
