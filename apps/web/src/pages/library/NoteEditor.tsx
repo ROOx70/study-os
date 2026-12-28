@@ -11,6 +11,15 @@ const formats = [
   ["引用", "formatBlock", "blockquote"], ["代码块", "formatBlock", "pre"], ["链接", "createLink"],
 ];
 
+const symbolGroups = [
+  { name: "常用", items: ["±", "×", "÷", "≈", "≠", "≤", "≥", "√", "π", "∞", "²", "³", "°", "→", "∑", "∫"] },
+  { name: "代数", items: ["−", "∓", "·", "∝", "≡", "∛", "∜", "⁰", "¹", "ⁿ", "₀", "₁", "₂", "ₙ", "½", "⅓", "¼", "√(x)", "x² + y² = r²"] },
+  { name: "微积分", items: ["∂", "∇", "∆", "∫", "∬", "∮", "∑", "∏", "∞", "lim", "f′(x)", "dy/dx", "∫₀¹ f(x) dx"] },
+  { name: "集合与逻辑", items: ["∈", "∉", "⊂", "⊆", "∪", "∩", "∅", "ℕ", "ℤ", "ℚ", "ℝ", "∀", "∃", "∧", "∨", "¬", "⇒", "⇔"] },
+  { name: "希腊字母", items: ["α", "β", "γ", "δ", "ε", "θ", "λ", "μ", "π", "ρ", "σ", "φ", "ω", "Δ", "Σ", "Ω"] },
+  { name: "几何", items: ["∠", "△", "⊥", "∥", "≅", "∼", "°", "′", "″", "sin θ", "cos θ", "tan θ", "a² + b² = c²"] },
+];
+
 function encode(element: Node): Part[] {
   const parts: Part[] = [];
   for (const node of element.childNodes) {
@@ -50,6 +59,21 @@ export default function NoteEditor({ id, userId, onSaved }: { id: string; userId
 
 function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved: () => void }) {
   const editor = useRef<HTMLDivElement>(null);
+  const caret = useRef<Range | null>(null);
+  const [showSymbols, setShowSymbols] = useState(false);
+  const [group, setGroup] = useState(0);
+  const [recent, setRecent] = useState<string[]>([]);
+
+  useEffect(() => {
+    function rememberSelection() {
+      const selection = window.getSelection();
+      if (!selection?.rangeCount || !editor.current) return;
+      const range = selection.getRangeAt(0);
+      if (editor.current.contains(range.commonAncestorContainer)) caret.current = range.cloneRange();
+    }
+    document.addEventListener("selectionchange", rememberSelection);
+    return () => document.removeEventListener("selectionchange", rememberSelection);
+  }, []);
   const navigate = useNavigate();
   const { initial, update, flush, status, conflict, saveCopy } = useNoteAutosave(note, userId, onSaved);
   const [title, setTitle] = useState(initial.title);
@@ -80,6 +104,35 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
     if (isGuest()) return promptGuestLogin("登录或注册后可编辑和保存笔记。");
     update({ title: nextTitle, notebookId, body: encode(editor.current!) });
   }
+  function insertSymbol(symbol: string) {
+    if (isGuest()) return promptGuestLogin("登录或注册后可在笔记中插入公式符号。");
+    const area = editor.current;
+    const selection = window.getSelection();
+    if (!area || !selection) return;
+    const range = caret.current && area.contains(caret.current.commonAncestorContainer)
+      ? caret.current : document.createRange();
+    if (range !== caret.current) {
+      range.selectNodeContents(area);
+      range.collapse(false);
+    }
+    area.focus({ preventScroll: true });
+    selection.removeAllRanges();
+    selection.addRange(range);
+    // Native insertion preserves formatting and the editor's undo history.
+    if (!document.execCommand("insertText", false, symbol)) {
+      range.deleteContents();
+      const text = document.createTextNode(symbol);
+      range.insertNode(text);
+      range.setStartAfter(text);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      save();
+    }
+    if (selection.rangeCount) caret.current = selection.getRangeAt(0).cloneRange();
+    setRecent(previous => [symbol, ...previous.filter(item => item !== symbol)].slice(0, 6));
+  }
+
   function format(command: string, value?: string) {
     if (isGuest()) return promptGuestLogin("登录或注册后可编辑和保存笔记。");
     if (command === "createLink") {
@@ -92,7 +145,7 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
     save();
   }
 
-  return <article className="min-w-0">
+  return <article className="note-sheet min-w-0">
     <input className="w-full font-serif text-2xl" placeholder="无标题" aria-label="笔记标题" maxLength={120}
       value={title} readOnly={isGuest()} onClick={() => { if (isGuest()) promptGuestLogin(); }}
       onChange={e => { setTitle(e.target.value); save(e.target.value); }} />
@@ -116,7 +169,25 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
     <div className="note-toolbar" role="toolbar" aria-label="正文格式">
       {formats.map(([label, command, value]) => <button key={label} type="button" onMouseDown={e => e.preventDefault()}
         onClick={() => format(command!, value)}>{label}</button>)}
+      <button type="button" className="symbol-toggle" aria-expanded={showSymbols} aria-controls="note-symbols"
+        onMouseDown={event => event.preventDefault()} onClick={() => setShowSymbols(value => !value)}>
+        ∑ 公式符号
+      </button>
     </div>
+    {showSymbols && <section id="note-symbols" className="symbol-picker" aria-label="公式符号"
+      onMouseDown={event => event.preventDefault()}>
+      <div className="symbol-groups">
+        {symbolGroups.map((item, index) => <button key={item.name} type="button" aria-pressed={group === index}
+          onClick={() => setGroup(index)}>{item.name}</button>)}
+      </div>
+      {recent.length > 0 && <div className="symbol-row"><span>最近</span>
+        {recent.map(symbol => <button type="button" key={symbol} onClick={() => insertSymbol(symbol)}>{symbol}</button>)}
+      </div>}
+      <div className="symbol-row">
+        {symbolGroups[group]!.items.map(symbol => <button type="button" key={symbol}
+          aria-label={"插入 " + symbol} onClick={() => insertSymbol(symbol)}>{symbol}</button>)}
+      </div>
+    </section>}
     <div ref={editor} className="note-body" contentEditable={!isGuest()} onClick={() => {
       if (isGuest()) promptGuestLogin("登录或注册后可编辑和保存笔记。");
     }} role="textbox" aria-label="笔记正文" aria-multiline

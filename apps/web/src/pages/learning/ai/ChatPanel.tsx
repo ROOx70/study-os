@@ -108,6 +108,7 @@ export function ChatPanel({
   const autoSelectDoneRef = useRef(false);
   const tempIdRef = useRef(0);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const models = capabilities?.models ?? [];
@@ -183,7 +184,7 @@ export function ChatPanel({
   }, [available, listReloadKey]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !followLatest.current) return;
     const container = messagesScrollRef.current;
     if (!container) return;
     container.scrollTop = container.scrollHeight;
@@ -207,6 +208,7 @@ export function ChatPanel({
     const seq = ++requestSeqRef.current;
     const fromList = conversations.find((item) => item.id === id);
     const summary = fallback ?? (fromList ? conversationFromSummary(fromList) : undefined);
+    followLatest.current = true;
     setCurrentId(id);
     setCurrentConversation(summary ?? null);
     setMessages([]);
@@ -365,6 +367,7 @@ export function ChatPanel({
     autoSelectDoneRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
+    followLatest.current = true;
     streamingRef.current = true;
     setStreaming(true);
     setStreamPhase("waiting");
@@ -584,7 +587,7 @@ export function ChatPanel({
   return (
     <>
       <div
-        className="paper-panel grid min-w-0 overflow-hidden rounded-[24px] lg:h-[min(74vh,48rem)] lg:min-h-[38rem] lg:grid-cols-[17rem_minmax(0,1fr)]"
+        className="paper-panel grid min-w-0 overflow-hidden rounded-[24px] lg:h-[min(74vh,48rem)] lg:min-h-[38rem] lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]"
         data-testid="ai-chat-workspace"
       >
         <ConversationSidebar
@@ -619,7 +622,11 @@ export function ChatPanel({
 
           <div
             ref={messagesScrollRef}
-            className="h-[min(58vh,34rem)] min-h-[22rem] min-w-0 overflow-y-auto overscroll-contain lg:h-auto lg:min-h-0 lg:flex-1"
+            className="h-[min(58dvh,34rem)] min-h-[16rem] min-w-0 overflow-y-auto lg:h-auto lg:min-h-0 lg:flex-1"
+            onScroll={event => {
+              const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+              followLatest.current = scrollHeight - clientHeight - scrollTop < 48;
+            }}
             role="log"
             aria-label="对话消息"
             aria-busy={streaming || messagesLoading}

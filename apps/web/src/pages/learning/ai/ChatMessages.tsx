@@ -202,8 +202,8 @@ function EmptyChatWelcome({
   onPickSuggestion: (text: string) => void;
 }) {
   return (
-    <div className="flex h-full min-h-[19rem] min-w-0 flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+    <div className="flex min-h-full min-w-0 flex-col">
+      <div className="my-auto flex shrink-0 flex-col items-center px-4 py-8 text-center">
         <span
           className="grid size-12 place-items-center rounded-full border border-line bg-paper text-accent"
           aria-hidden="true"
@@ -261,7 +261,7 @@ export function ChatMessages({
 }: ChatMessagesProps) {
   if (messages.length === 0 && !streaming) {
     return (
-      <div data-testid="ai-chat-welcome" className="h-full min-w-0">
+      <div data-testid="ai-chat-welcome" className="min-h-full min-w-0">
         <EmptyChatWelcome onPickSuggestion={onPickSuggestion} />
       </div>
     );

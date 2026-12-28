@@ -46,3 +46,92 @@
 .note-body a { text-decoration:underline; color:var(--accent); }
 @media(max-width:767px) { .book-open { display:block; } .shelves { padding:0 .35rem; } }
 @media(prefers-reduced-motion:reduce) { .book-open,.spine { animation:none; transition:none; } }
+
+/* The sheet and the surrounding workspace use separate surfaces. */
+.note-sheet {
+  --sheet: #fffdf3;
+  --rule: #8aa8be40;
+  --margin-line: #d780695c;
+  --binding: #89634421;
+  --inset: clamp(1.25rem, 4.5vw, 3.8rem);
+  --line-height: 2rem;
+  position: relative;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2.2rem) clamp(1rem, 3vw, 2.5rem) 2rem var(--inset);
+  border: 1px solid #a58c672e;
+  border-radius: 5px 12px 12px 5px;
+  background:
+    linear-gradient(90deg, var(--binding), transparent 1.2rem),
+    repeating-linear-gradient(100deg, #94785605 0 1px, transparent 1px 4px),
+    var(--sheet);
+  box-shadow: 0 2px 0 var(--sheet), 0 3px 0 #98785940, 0 12px 24px #38281412;
+}
+html[data-theme="dark"] .note-sheet {
+  --sheet: #26312c;
+  --rule: #9bbac538;
+  --margin-line: #ff956754;
+  --binding: #0a141138;
+  border-color: #a5a99c36;
+  box-shadow: 0 2px 0 var(--sheet), 0 3px 0 #ada88a42, 0 12px 24px #0003;
+}
+.note-sheet::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--inset) - .7rem);
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--margin-line);
+  pointer-events: none;
+}
+.note-sheet input[aria-label="笔记标题"] {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: .55rem 0;
+  background: transparent;
+}
+.note-sheet .note-body {
+  min-height: max(45vh, 16rem);
+  padding: 0 0 3rem;
+  line-height: var(--line-height);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line-height) - 1px), var(--rule) calc(var(--line-height) - 1px) var(--line-height));
+  caret-color: var(--accent);
+}
+.note-sheet .note-body:focus-visible { outline: none; }
+.note-sheet .note-body:empty::before {
+  content: "在这里写下你的笔记…";
+  color: var(--muted);
+  pointer-events: none;
+}
+.note-sheet .note-body pre { background: var(--surface); }
+.note-sheet .note-body h1, .note-sheet .note-body h2, .note-sheet .note-body h3 { line-height: var(--line-height); }
+.note-sheet .note-toolbar { gap: .25rem .5rem; }
+.note-toolbar .symbol-toggle { color: var(--accent); font-weight: 600; }
+.symbol-picker {
+  padding: .65rem 0 .8rem;
+  margin: 0 0 1rem;
+  border-block: 1px solid var(--line);
+}
+.symbol-groups, .symbol-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.symbol-groups button, .symbol-row span { font-size: .8rem; color: var(--muted); padding: .35rem; }
+.symbol-groups button[aria-pressed="true"] { color: var(--accent); border-bottom: 2px solid currentColor; }
+.symbol-row { margin-top: .6rem; }
+.symbol-row button {
+  min-width: 2.4rem;
+  min-height: 2.4rem;
+  padding: .25rem .55rem;
+  font: 1.1rem/1.4 var(--font-serif);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+}
+.symbol-row button:hover, .symbol-row button:focus-visible { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 767px) {
+  .note-sheet { --inset: 1.5rem; padding-right: .9rem; }
+  .symbol-row button { min-width: 2.65rem; min-height: 2.65rem; }
+}

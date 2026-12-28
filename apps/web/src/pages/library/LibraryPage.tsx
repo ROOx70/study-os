@@ -171,7 +171,7 @@ export function LibraryPage() {
       {noteId && account && <Suspense fallback={<p>正在打开笔记…</p>}>
         <NoteEditor key={account.user.id + noteId} id={noteId} userId={account.user.id} onSaved={reload} />
       </Suspense>}
-      {bookId && !noteId && <div className="book-intro">
+      {bookId && !noteId && <div className="book-intro note-sheet">
         <h2 className="font-serif text-2xl">{book?.title}</h2>
         <p>{book?.description}</p>
         {book && <small>{book.category.name} · 创建于 {date(book.createdAt)} · 最近编辑 {date(book.updatedAt)}</small>}
