@@ -282,7 +282,8 @@ export function PlanPage() {
     setTaskModal({ open: true, task });
   }
 
-  function handleTaskSaved(task: StudyTask, mode: TaskSavedMode, count = 1) {
+  function handleTaskSaved(task: StudyTask, mode: TaskSavedMode, count = 1, lastDate = task.dueDate) {
+    if (mode === "created") setFilters(current => ({ ...current, from: task.dueDate, to: lastDate, status: "", subjectId: "", planId: "" }));
     setTaskModal({ open: false, task: null });
     showToast(
       count > 1 ? `已创建 ${count} 项学习任务。` : mode === "created" ? `学习任务「${task.title}」已创建。` : `学习任务「${task.title}」已更新。`,
@@ -291,12 +292,29 @@ export function PlanPage() {
     refreshPlanning();
   }
 
+  async function handleCheck(task: StudyTask, id: string, done: boolean) {
+    if (taskBusyId) return;
+    setTaskBusyId(task.id);
+    setTasksActionError("");
+    try {
+      await updateTask(task.id, {
+        expectedUpdatedAt: task.updatedAt,
+        checklist: task.checklist?.map(item => item.id === id ? { ...item, done } : item),
+      });
+    } catch (error) {
+      setTasksActionError(planErrorMessage(error, "无法保存清单，请重试。"));
+    } finally {
+      setTaskBusyId(null);
+      refreshPlanning();
+    }
+  }
+
   async function handleTaskStatusChange(task: StudyTask, status: TaskStatus) {
     if (taskBusyId || task.status === status) return;
     setTaskBusyId(task.id);
     setTasksActionError("");
     try {
-      await updateTask(task.id, { status });
+      await updateTask(task.id, { status, expectedUpdatedAt: task.updatedAt });
       showToast(
         status === "completed"
           ? `任务「${task.title}」已完成。`
@@ -417,6 +435,7 @@ export function PlanPage() {
         onRetry={refreshTasks}
         onCreate={openCreateTask}
         onEdit={openEditTask}
+        onCheck={handleCheck}
         onStatusChange={handleTaskStatusChange}
         onDelete={openDeleteTask}
       />

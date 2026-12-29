@@ -26,7 +26,18 @@ const planUpdateSchema = z.object({
   endDate: dateString.optional(),
 }).refine((value) => Object.keys(value).length > 0, "没有需要更新的内容。");
 const period = z.enum(["morning", "afternoon", "evening"]).nullable().optional();
+const checklist = z.array(z.object({
+  id: z.string().uuid(), title: z.string().trim().min(1).max(120), done: z.boolean(),
+}).strict()).max(30).refine(items => new Set(items.map(item => item.id)).size === items.length, "清单项不能重复。");
+type Checklist = z.infer<typeof checklist>;
+
+function progressStatus(items: Checklist): StudyTaskStatus {
+  if (items.every(item => item.done)) return "COMPLETED";
+  return items.some(item => item.done) ? "IN_PROGRESS" : "TODO";
+}
+
 const taskSchema = z.object({
+  checklist: checklist.optional(),
   period,
   title: z.string().trim().min(1, "请输入任务内容。").max(160),
   description: z.string().trim().max(1000).optional().default(""),
@@ -38,6 +49,8 @@ const taskSchema = z.object({
   planId: z.string().uuid().nullable().optional(),
 });
 const taskUpdateSchema = z.object({
+  checklist: checklist.optional(),
+  expectedUpdatedAt: z.string().datetime().optional(),
   period,
   title: z.string().trim().min(1, "请输入任务内容。").max(160).optional(),
   description: z.string().trim().max(1000).optional(),
@@ -61,6 +74,7 @@ function serializePlan(plan: Prisma.StudyPlanGetPayload<{ include: { tasks: true
 function serializeTask(task: Prisma.StudyTaskGetPayload<{ include: { subject: { select: { id: true; name: true; color: true } }; plan: { select: { id: true; title: true } } } }>) {
   return {
     id: task.id, title: task.title, description: task.description, dueDate: formatDateOnly(task.dueDate),
+    checklist: task.checklist ?? [],
     period: task.period, plannedMinutes: task.plannedMinutes, priority: task.priority.toLowerCase(), status: task.status.toLowerCase(),
     completedAt: task.completedAt?.toISOString() ?? null, subject: task.subject, plan: task.plan,
     createdAt: task.createdAt.toISOString(), updatedAt: task.updatedAt.toISOString(),
@@ -139,10 +153,17 @@ async function createTasks(userId: string, inputs: z.infer<typeof taskSchema>[])
     const tasks = [];
     for (const input of inputs) {
       const dueDate = toDate(input.dueDate, "截止日期");
+      const status = input.checklist?.length ? progressStatus(input.checklist) : input.status.toUpperCase() as StudyTaskStatus;
       const created = await tx.studyTask.create({
-      data: { userId, title: input.title, description: input.description, dueDate, period: input.period, plannedMinutes: input.plannedMinutes, priority: input.priority.toUpperCase() as StudyTaskPriority, status: input.status.toUpperCase() as StudyTaskStatus, subjectId: input.subjectId ?? null, planId: input.planId ?? null, ...(input.status === "completed" ? { completedAt: new Date() } : {}) },
-      include: taskInclude,
-    });
+        data: {
+          userId, title: input.title, description: input.description, dueDate, period: input.period,
+          plannedMinutes: input.plannedMinutes, priority: input.priority.toUpperCase() as StudyTaskPriority,
+          status, subjectId: input.subjectId ?? null, planId: input.planId ?? null,
+          ...(input.checklist?.length ? { checklist: input.checklist } : {}),
+          ...(status === "COMPLETED" ? { completedAt: new Date() } : {}),
+        },
+        include: taskInclude,
+      });
       await tx.studyTaskEvent.create({ data: { userId, taskId: created.id, type: "created", detail: { title: created.title } } });
       tasks.push(serializeTask(created));
     }
@@ -157,7 +178,7 @@ tasksRouter.post("/", async (req, res) => {
 });
 
 tasksRouter.post("/batch", async (req, res) => {
-  const inputs = parseOrThrow(z.array(taskSchema).min(1).max(30), req.body);
+  const inputs = parseOrThrow(z.array(taskSchema).min(1).max(90), req.body);
   const tasks = await createTasks(req.auth!.userId, inputs);
   res.status(201).json({ tasks });
 });
@@ -167,20 +188,34 @@ tasksRouter.patch("/:taskId", async (req, res) => {
   if (!existing) throw new AppError(404, "TASK_NOT_FOUND", "没有找到这个任务。");
   const input = parseOrThrow(taskUpdateSchema, req.body);
   await assertTaskRefs(userId, input);
-  const status = input.status ? input.status.toUpperCase() as StudyTaskStatus : undefined;
-  const data: Prisma.StudyTaskUpdateInput = {
+  if (input.expectedUpdatedAt && existing.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+    throw new AppError(409, "TASK_CHANGED", "任务已在其他页面修改，请刷新后再试。");
+  }
+  let status = input.status ? input.status.toUpperCase() as StudyTaskStatus : undefined;
+  const items = input.checklist ?? checklist.parse(existing.checklist ?? []);
+  if (items.length && input.checklist) status = progressStatus(items);
+  const nextItems = !input.checklist && status && items.length
+    ? items.map(item => ({ ...item, done: status === "COMPLETED" || (status === "IN_PROGRESS" && item.done) }))
+    : input.checklist;
+  const data: Prisma.StudyTaskUncheckedUpdateManyInput = {
+    ...(nextItems ? { checklist: nextItems.length ? nextItems : Prisma.DbNull } : {}),
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.description !== undefined ? { description: input.description } : {}),
     ...(input.dueDate !== undefined ? { dueDate: toDate(input.dueDate, "截止日期") } : {}),
     ...(input.period !== undefined ? { period: input.period } : {}),
     ...(input.plannedMinutes !== undefined ? { plannedMinutes: input.plannedMinutes } : {}),
     ...(input.priority !== undefined ? { priority: input.priority.toUpperCase() as StudyTaskPriority } : {}),
-    ...(input.subjectId !== undefined ? { subject: input.subjectId ? { connect: { id: input.subjectId } } : { disconnect: true } } : {}),
-    ...(input.planId !== undefined ? { plan: input.planId ? { connect: { id: input.planId } } : { disconnect: true } } : {}),
+    ...(input.subjectId !== undefined ? { subjectId: input.subjectId } : {}),
+    ...(input.planId !== undefined ? { planId: input.planId } : {}),
     ...(status && status !== existing.status ? { status, completedAt: status === "COMPLETED" ? new Date() : null } : {}),
   };
   const task = await prisma.$transaction(async (tx) => {
-    const updated = await tx.studyTask.update({ where: { id: existing.id }, data, include: taskInclude });
+    const result = await tx.studyTask.updateMany({
+      where: { id: existing.id, userId, updatedAt: existing.updatedAt },
+      data,
+    });
+    if (!result.count) throw new AppError(409, "TASK_CHANGED", "任务已更新，请刷新后重试。");
+    const updated = await tx.studyTask.findUniqueOrThrow({ where: { id: existing.id }, include: taskInclude });
     if (status && status !== existing.status) await tx.studyTaskEvent.create({ data: { userId, taskId: existing.id, type: "status_changed", detail: { from: existing.status, to: status } } });
     return updated;
   });

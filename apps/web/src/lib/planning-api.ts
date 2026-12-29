@@ -79,7 +79,10 @@ export type TaskPlanRef = {
 export const PERIODS = { morning: "上午", afternoon: "下午", evening: "晚上" } as const;
 export type Period = keyof typeof PERIODS;
 
+export type ChecklistItem = { id: string; title: string; done: boolean };
+
 export type StudyTask = {
+  checklist?: ChecklistItem[];
   period?: Period | null;
   id: string;
   title: string;
@@ -104,6 +107,7 @@ export type TaskQuery = {
 };
 
 export type TaskInput = {
+  checklist?: ChecklistItem[];
   period?: Period | null;
   title: string;
   description?: string;
@@ -115,7 +119,7 @@ export type TaskInput = {
   planId?: string | null;
 };
 
-export type TaskPatchInput = Partial<TaskInput>;
+export type TaskPatchInput = Partial<TaskInput> & { expectedUpdatedAt?: string };
 
 function toQueryString(params: Record<string, string | undefined>): string {
   const search = new URLSearchParams();

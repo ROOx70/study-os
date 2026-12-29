@@ -676,6 +676,7 @@ model StudyPlan {
 }
 
 model StudyTask {
+  checklist      Json?
   period         String?           @db.VarChar(12)
   id             String            @id @default(uuid()) @db.Char(36)
   userId         String            @map("user_id") @db.Char(36)

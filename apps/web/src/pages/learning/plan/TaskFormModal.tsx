@@ -10,6 +10,7 @@ import {
   type Period,
   planErrorMessage,
   updateTask,
+  type ChecklistItem,
   type StudyPlan,
   type StudySubject,
   type StudyTask,
@@ -23,6 +24,16 @@ import {
   TASK_STATUS_OPTIONS,
   isValidDateString,
 } from "./plan-shared";
+
+import { TaskChecklist } from "./TaskChecklist";
+
+function dateRange(start: string, end: string) {
+  if (!isValidDateString(start) || !isValidDateString(end)) return [];
+  const first = Date.parse(start);
+  const length = (Date.parse(end) - first) / 86400000 + 1;
+  if (length < 1 || length > 31) return [];
+  return Array.from({ length }, (_, i) => new Date(first + i * 86400000).toISOString().slice(0, 10));
+}
 
 type Draft = {
   title: string;
@@ -97,7 +108,7 @@ export function TaskFormModal({
   plans: StudyPlan[];
   defaultDueDate: string;
   onClose: () => void;
-  onSaved: (task: StudyTask, mode: TaskSavedMode, count?: number) => void;
+  onSaved: (task: StudyTask, mode: TaskSavedMode, count?: number, lastDate?: string) => void;
 }) {
   const uid = useId();
   const formId = `${uid}-form`;
@@ -109,7 +120,35 @@ export function TaskFormModal({
   const [split, setSplit] = useState(false);
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
   const [periods, setPeriods] = useState<Period[]>([]);
-  const batchSize = subjectIds.length * periods.length;
+  const [endDate, setEndDate] = useState("");
+  const [selected, setSelected] = useState("");
+  const [pending, setPending] = useState<Record<string, string>>({});
+  const [lists, setLists] = useState<Record<string, ChecklistItem[]>>({});
+  const dates = dateRange(draft.dueDate, editing ? draft.dueDate : endDate || draft.dueDate);
+  const day = dates.includes(selected) ? selected : draft.dueDate;
+  const items = lists[day] ?? [];
+  const batchSize = dates.length * (split ? subjectIds.length * periods.length : 1);
+  function listFor(date: string) {
+    const list = lists[date] ?? [];
+    const title = pending[date]?.trim();
+    return title ? [...list, { id: crypto.randomUUID(), title, done: false }] : list;
+  }
+  function setStart(date: string) {
+    setField("dueDate", date);
+    if (date > endDate) setEndDate("");
+    setSelected(date);
+    setLists(prev => ({ ...prev, [date]: editing ? prev[day] ?? [] : prev[date] ?? prev[day] ?? [] }));
+    setPending(prev => ({ ...prev, [date]: editing ? prev[day] ?? "" : prev[date] ?? prev[day] ?? "" }));
+  }
+  function copyChecklist() {
+    const source = listFor(day);
+    if (!source.length) return setFormError("请先添加这一天的清单。");
+    if (dates.some(date => date !== day && (lists[date]?.length || pending[date]?.trim())) &&
+        !confirm("其他日期已有清单，确定用这一天的内容替换吗？")) return;
+    setPending({});
+    setLists(prev => ({ ...prev, [day]: source, ...Object.fromEntries(dates.filter(date => date !== day)
+      .map(date => [date, source.map(item => ({ ...item, id: crypto.randomUUID(), done: false }))])) }));
+  }
 
   // Keep the task's current subject/plan selectable even when the option lists
   // have not loaded yet (or failed), so editing never unlinks a relation by accident.
@@ -132,6 +171,10 @@ export function TaskFormModal({
   useEffect(() => {
     if (!open) return;
     setSplit(false);
+    setEndDate("");
+    setSelected("");
+    setPending({});
+    setLists({ [task?.dueDate ?? defaultDueDate]: task?.checklist ?? [] });
     setSubjectIds([]);
     setPeriods([]);
     setDraft(
@@ -171,6 +214,8 @@ export function TaskFormModal({
     setFormError("");
     if (Object.keys(nextErrors).some((key) => nextErrors[key as keyof Draft])) return;
 
+    const savedLists = Object.fromEntries(dates.map(date => [date, listFor(date)]));
+    const currentItems = savedLists[day] ?? [];
     const payload: TaskInput = {
       title: draft.title.trim(),
       description: draft.description.trim(),
@@ -180,18 +225,25 @@ export function TaskFormModal({
       priority: draft.priority,
       subjectId: draft.subjectId || null,
       planId: draft.planId || null,
-      ...(editing ? { status: draft.status } : {}),
+      ...(editing && !currentItems.length ? { status: draft.status } : {}),
     };
-    if (split && (!batchSize || batchSize > 30)) return setFormError("请选择科目和时段，每次最多创建 30 项。");
+    if (!dates.length) return setFormError("结束日期不能早于开始日期，一次最多安排 31 天。");
+    if (!batchSize || batchSize > 90) return setFormError("请选择科目和时段，每次最多创建 90 项任务。");
+    if (dates.some(date => lists[date]?.some(item => !item.title.trim()))) return setFormError("请补全或删除空白清单项。");
     setSaving(true);
     try {
-      if (split) {
-        const entries = subjectIds.flatMap(subjectId => periods.map(period => ({ ...payload, subjectId, period })));
+      if (!editing && (split || dates.length > 1)) {
+        const entries = dates.flatMap(dueDate => {
+          const current = { ...payload, dueDate, checklist: savedLists[dueDate] ?? [] };
+          return split ? subjectIds.flatMap(subjectId => periods.map(period => ({ ...current, subjectId, period }))) : [current];
+        });
         const saved = await createTaskBatch(entries);
-        onSaved(saved[0]!, "created", saved.length);
+        onSaved(saved[0]!, "created", saved.length, dates.at(-1));
         return;
       }
-      const saved = task ? await updateTask(task.id, payload) : await createTask(payload);
+      const saved = task
+        ? await updateTask(task.id, { ...payload, checklist: currentItems, expectedUpdatedAt: task.updatedAt })
+        : await createTask({ ...payload, checklist: currentItems });
       onSaved(saved, task ? "updated" : "created");
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors) {
@@ -215,7 +267,7 @@ export function TaskFormModal({
       open={open}
       onClose={handleClose}
       title={editing ? "编辑学习任务" : "新建学习任务"}
-      description="把任务写具体一点，再设定截止日期和预计时长；科目与计划都可以稍后再补。"
+      description={editing ? "修改这一天的安排和清单。" : "选择日期，列出每天要做的事。多天安排会生成各自独立的任务。"}
       size="lg"
       footer={
         <>
@@ -223,7 +275,7 @@ export function TaskFormModal({
             取消
           </Button>
           <Button type="submit" form={formId} size="md" disabled={saving}>
-            {saving ? "正在保存…" : editing ? "保存修改" : split ? "创建 " + batchSize + " 项任务" : "创建任务"}
+            {saving ? "正在保存…" : editing ? "保存修改" : split || dates.length > 1 ? "创建 " + batchSize + " 项任务" : "创建任务"}
           </Button>
         </>
       }
@@ -244,34 +296,39 @@ export function TaskFormModal({
           />
         </Field>
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={editing ? "任务日期" : "开始日期"} htmlFor={`${uid}-due`} error={errors.dueDate}>
+            <Input id={`${uid}-due`} type="date" value={draft.dueDate} onChange={e => setStart(e.target.value)} />
+          </Field>
+          {!editing && <Field label="结束日期" htmlFor={`${uid}-end`} optional hint="留空只安排一天，最多 31 天。">
+            <Input id={`${uid}-end`} type="date" min={draft.dueDate} value={endDate} onChange={e => {
+              setEndDate(e.target.value);
+              setFormError("");
+            }} />
+          </Field>}
+        </div>
+        <TaskChecklist dates={dates} selected={day} select={setSelected} items={items}
+          pending={pending[day] ?? ""} setPending={value => setPending(prev => ({ ...prev, [day]: value }))}
+          change={next => setLists(prev => ({ ...prev, [day]: next }))} copy={copyChecklist} />
         <Field
           label="任务说明"
           htmlFor={`${uid}-description`}
           optional
           error={errors.description}
-          hint="补充需要用到的资料或完成标准，最多 1000 个字符。"
+          hint="补充资料、链接或注意事项，最多 1000 个字符。"
         >
           <TextArea
             id={`${uid}-description`}
             value={draft.description}
             onChange={(event) => setField("description", event.target.value)}
-            placeholder="例如：教材第 42 页第 1–8 题，做完后对照答案整理错因。"
+            placeholder="例如：参考教材第 42 页"
             maxLength={1000}
-            rows={3}
+            rows={2}
             invalid={Boolean(errors.description)}
           />
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="截止日期" htmlFor={`${uid}-due`} error={errors.dueDate}>
-            <Input
-              id={`${uid}-due`}
-              type="date"
-              value={draft.dueDate}
-              onChange={(event) => setField("dueDate", event.target.value)}
-              invalid={Boolean(errors.dueDate)}
-            />
-          </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="计划时长（分钟）"
             htmlFor={`${uid}-minutes`}
@@ -368,7 +425,7 @@ export function TaskFormModal({
             </Select>
           </Field>
 
-        {editing ? (
+        {editing && !items.length && !pending[day]?.trim() ? (
           <Field
             label="任务状态"
             htmlFor={`${uid}-status`}

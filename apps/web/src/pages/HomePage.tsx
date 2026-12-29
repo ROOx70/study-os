@@ -296,6 +296,7 @@ function TodayPlanPanel({ todayDate }: { todayDate: string }) {
                         )}
                       >
                         {task.title}
+                        {task.checklist?.length ? <span className="ml-2 text-sm text-muted">{task.checklist.filter(item => item.done).length}/{task.checklist.length}</span> : null}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.67rem] text-muted">
                         <span

@@ -47,6 +47,7 @@ app.use("/api/v1", (_req, res, next) => {
 // CSRF verification runs before body parsing: rejected cross-site requests cannot consume parser work.
 app.use("/api/v1", csrfProtection);
 app.use("/api/v1/questions/import/commit", express.json({ limit: "4mb" }));
+app.use("/api/v1/tasks/batch", express.json({ limit: "2mb" }));
 app.use(express.json({ limit: "128kb" }));
 
 app.get("/healthz", async (_req, res, next) => {

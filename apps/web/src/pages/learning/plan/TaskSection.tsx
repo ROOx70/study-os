@@ -38,6 +38,7 @@ export function TaskSection({
   onRetry,
   onCreate,
   onEdit,
+  onCheck,
   onStatusChange,
   onDelete,
 }: {
@@ -54,6 +55,7 @@ export function TaskSection({
   onRetry: () => void;
   onCreate: () => void;
   onEdit: (task: StudyTask) => void;
+  onCheck: (task: StudyTask, id: string, done: boolean) => void;
   onStatusChange: (task: StudyTask, status: TaskStatus) => void | Promise<void>;
   onDelete: (task: StudyTask) => void;
 }) {
@@ -305,6 +307,7 @@ export function TaskSection({
                       busy={busyTaskId === task.id}
                       controlsDisabled={controlsDisabled}
                       onEdit={onEdit}
+                      onCheck={onCheck}
                       onStatusChange={onStatusChange}
                       onDelete={onDelete}
                     />
@@ -321,6 +324,7 @@ export function TaskSection({
 }
 
 function TaskRow({
+  onCheck,
   task,
   today,
   busy,
@@ -334,10 +338,13 @@ function TaskRow({
   busy: boolean;
   controlsDisabled: boolean;
   onEdit: (task: StudyTask) => void;
+  onCheck: (task: StudyTask, id: string, done: boolean) => void;
   onStatusChange: (task: StudyTask, status: TaskStatus) => void | Promise<void>;
   onDelete: (task: StudyTask) => void;
 }) {
   const completed = task.status === "completed";
+  const items = task.checklist ?? [];
+  const done = items.filter(item => item.done).length;
   const due = dueLabelFor(task, today);
 
   return (
@@ -348,7 +355,7 @@ function TaskRow({
         disabled={controlsDisabled}
         aria-label={completed ? `将任务「${task.title}」恢复为待办` : `将任务「${task.title}」标记为已完成`}
         role="checkbox"
-        aria-checked={completed}
+        aria-checked={done > 0 && done < items.length ? "mixed" : completed}
         className={cn(
           "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border transition-colors disabled:pointer-events-none disabled:opacity-50",
           completed
@@ -382,6 +389,21 @@ function TaskRow({
           {busy ? <span className="text-[0.64rem] text-muted">正在更新…</span> : null}
         </div>
 
+        {items.length > 0 && <div className="mt-3 space-y-2">
+          <div className="flex items-center gap-3 text-sm text-muted">
+            <span>已完成 {done}/{items.length}</span>
+            <progress className="h-1.5 w-20 accent-success" max={items.length} value={done} aria-label="清单进度" />
+          </div>
+          <ul className="space-y-1">
+            {items.map(item => <li key={item.id}>
+              <label className="flex min-h-8 items-start gap-2 text-sm leading-6">
+                <input type="checkbox" className="mt-1 size-4 shrink-0" checked={item.done} disabled={controlsDisabled}
+                  onChange={event => onCheck(task, item.id, event.target.checked)} />
+                <span className={cn("min-w-0 break-words", item.done && "text-muted line-through")}>{item.title}</span>
+              </label>
+            </li>)}
+          </ul>
+        </div>}
         {task.description.trim() ? (
           <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-[0.75rem] leading-6 text-muted">
             {task.description.trim()}
