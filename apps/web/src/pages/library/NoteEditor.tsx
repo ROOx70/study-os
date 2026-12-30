@@ -3,6 +3,23 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { library, type Book, type Note, type Part } from "../../lib/library-api";
 import { useNoteAutosave } from "./useNoteAutosave";
+import "./formula.css";
+
+function formulaNode(latex: string) {
+  const node = document.createElement("span");
+  node.className = "note-formula";
+  node.contentEditable = "false";
+  node.dataset.formula = latex;
+  node.setAttribute("aria-label", "编辑公式 " + latex);
+  node.setAttribute("role", "button");
+  node.tabIndex = 0;
+  node.title = "点击编辑公式";
+  node.textContent = latex;
+  void import("./FormulaEditor").then(({ displayField }) => {
+    if (node.isConnected) node.replaceChildren(displayField(latex));
+  }).catch(() => { node.title = "公式加载失败，请刷新后重试"; });
+  return node;
+}
 
 const tags = new Set("p div br b strong i em u h1 h2 h3 ul ol li blockquote pre code a".split(" "));
 const formats = [
@@ -25,6 +42,10 @@ function encode(element: Node): Part[] {
   for (const node of element.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) { parts.push(node.textContent ?? ""); continue; }
     if (!(node instanceof HTMLElement)) continue;
+    if (node.dataset.formula) {
+      parts.push({ tag: "math", children: [node.dataset.formula] });
+      continue;
+    }
     const tag = node.tagName.toLowerCase();
     const children = encode(node);
     const href = tag === "a" ? node.getAttribute("href") : null;
@@ -37,6 +58,10 @@ function encode(element: Node): Part[] {
 function render(parts: Part[], parent: Node) {
   for (const part of parts) {
     if (typeof part === "string") { parent.appendChild(document.createTextNode(part)); continue; }
+    if (part.tag === "math" && typeof part.children[0] === "string") {
+      parent.appendChild(formulaNode(part.children[0]));
+      continue;
+    }
     if (!tags.has(part.tag)) continue;
     const child = document.createElement(part.tag);
     if (part.tag === "a" && part.href && /^https?:\/\//i.test(part.href)) child.setAttribute("href", part.href);
@@ -61,6 +86,9 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
   const editor = useRef<HTMLDivElement>(null);
   const caret = useRef<Range | null>(null);
   const [showSymbols, setShowSymbols] = useState(false);
+  const [formula, setFormula] = useState<HTMLElement | null>();
+  const [FormulaEditor, setFormulaEditor] = useState<typeof import("./FormulaEditor").default>();
+  const returnToNote = useRef(false);
   const [group, setGroup] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
 
@@ -104,20 +132,67 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
     if (isGuest()) return promptGuestLogin("登录或注册后可编辑和保存笔记。");
     update({ title: nextTitle, notebookId, body: encode(editor.current!) });
   }
-  function insertSymbol(symbol: string) {
-    if (isGuest()) return promptGuestLogin("登录或注册后可在笔记中插入公式符号。");
-    const area = editor.current;
-    const selection = window.getSelection();
-    if (!area || !selection) return;
+  function noteRange() {
+    const area = editor.current!;
     const range = caret.current && area.contains(caret.current.commonAncestorContainer)
       ? caret.current : document.createRange();
     if (range !== caret.current) {
       range.selectNodeContents(area);
       range.collapse(false);
     }
-    area.focus({ preventScroll: true });
+    return range;
+  }
+
+  function restoreSelection() {
+    const selection = window.getSelection();
+    if (!selection || !editor.current) return;
+    const range = noteRange();
+    editor.current.focus({ preventScroll: true });
     selection.removeAllRanges();
     selection.addRange(range);
+    return range;
+  }
+
+  async function openFormula(node: HTMLElement | null) {
+    if (isGuest()) return promptGuestLogin("登录或注册后可在笔记中插入公式。");
+    try {
+      const { default: EditorComponent } = await import("./FormulaEditor");
+      setFormulaEditor(() => EditorComponent);
+      setFormula(node);
+    } catch {
+      setError("公式编辑器加载失败，请检查网络后重试。");
+    }
+  }
+
+  useEffect(() => {
+    if (formula === undefined && returnToNote.current) {
+      returnToNote.current = false;
+      restoreSelection();
+    }
+  }, [formula]);
+
+  function applyFormula(latex?: string) {
+    const area = editor.current!;
+    const range = noteRange();
+    if (formula && area.contains(formula)) range.selectNode(formula);
+    range.deleteContents();
+    if (latex) {
+      const node = formulaNode(latex);
+      range.insertNode(node);
+      range.setStartAfter(node);
+    }
+    range.collapse(true);
+    caret.current = range;
+    returnToNote.current = true;
+    setFormula(undefined);
+    save();
+  }
+
+  function insertSymbol(symbol: string) {
+    if (isGuest()) return promptGuestLogin("登录或注册后可在笔记中插入公式符号。");
+    const range = restoreSelection();
+    const selection = window.getSelection();
+    if (!range || !selection) return;
     // Native insertion preserves formatting and the editor's undo history.
     if (!document.execCommand("insertText", false, symbol)) {
       range.deleteContents();
@@ -169,6 +244,8 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
     <div className="note-toolbar" role="toolbar" aria-label="正文格式">
       {formats.map(([label, command, value]) => <button key={label} type="button" onMouseDown={e => e.preventDefault()}
         onClick={() => format(command!, value)}>{label}</button>)}
+      <button type="button" className="formula-toggle" onMouseDown={event => event.preventDefault()}
+        onClick={() => openFormula(null)}>∫ 插入公式</button>
       <button type="button" className="symbol-toggle" aria-expanded={showSymbols} aria-controls="note-symbols"
         onMouseDown={event => event.preventDefault()} onClick={() => setShowSymbols(value => !value)}>
         ∑ 公式符号
@@ -188,8 +265,19 @@ function Editor({ note, userId, onSaved }: { note: Note; userId: string; onSaved
           aria-label={"插入 " + symbol} onClick={() => insertSymbol(symbol)}>{symbol}</button>)}
       </div>
     </section>}
-    <div ref={editor} className="note-body" contentEditable={!isGuest()} onClick={() => {
-      if (isGuest()) promptGuestLogin("登录或注册后可编辑和保存笔记。");
+    {FormulaEditor && formula !== undefined && <FormulaEditor initial={formula?.dataset.formula ?? ""}
+      onCancel={() => setFormula(undefined)} onApply={applyFormula}
+      onDelete={formula ? () => applyFormula() : undefined} />}
+    <div ref={editor} className="note-body" contentEditable={!isGuest()} onClick={event => {
+      const node = (event.target as Element).closest<HTMLElement>(".note-formula");
+      if (node) openFormula(node);
+      else if (isGuest()) promptGuestLogin("登录或注册后可编辑和保存笔记。");
+    }} onKeyDown={event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const node = (event.target as Element).closest<HTMLElement>(".note-formula");
+      if (!node) return;
+      event.preventDefault();
+      openFormula(node);
     }} role="textbox" aria-label="笔记正文" aria-multiline
       onInput={() => save()} onBlur={() => void flush()}
       onPaste={e => {
